@@ -2452,98 +2452,68 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
 </style>
 
 
-<style id="task-verification-disclosure-styles">
-/* Способ подтверждения: компактное раскрытие вместо постоянно открытой второй карточки */
-.task-verification-wrap{
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  gap:7px;
-  margin-top:1px;
+
+<style id="task-card-visual-hierarchy">
+/* Главное в карточке — само задание. Кнопка отправки остаётся компактным действием. */
+.task-window .task-card{
+  padding:19px 18px 16px;
+  gap:11px;
+  background:rgba(3,19,33,.58);
+  border-color:rgba(139,199,226,.25);
+  border-radius:18px;
 }
-.task-verification-toggle{
-  display:inline-flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:16px;
-  max-width:100%;
-  min-height:34px;
-  padding:7px 11px;
-  border:1px solid rgba(139,199,226,.28);
-  border-radius:999px;
-  background:rgba(139,199,226,.075);
-  color:var(--ink);
-  font-family:inherit;font-size:11px;font-weight:700;line-height:1.2;
-  cursor:pointer;
-  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease;
-}
-.task-verification-toggle:hover,
-.task-verification-toggle:focus-visible{
-  background:rgba(139,199,226,.15);
-  border-color:rgba(139,199,226,.55);
-  box-shadow:0 0 0 3px rgba(139,199,226,.08);
-  outline:none;
-}
-.task-verification-label,
-.task-verification-control{
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  min-width:0;
-}
-.task-verification-icon{
-  display:inline-grid;
-  place-items:center;
-  flex:0 0 18px;
-  width:18px;
-  height:18px;
-  border-radius:50%;
-  background:rgba(139,199,226,.2);
-  color:#bfeafa;
-  font-size:11px;
+.task-window .task-card-number{
+  color:#f0c477;
+  font-size:10px;
+  letter-spacing:.15em;
   font-weight:900;
 }
-.task-verification-action{
-  color:var(--muted);
-  font-size:10px;
-  font-weight:700;
-}
-.task-verification-chevron{
-  display:inline-block;
-  color:#bfeafa;
-  font-size:15px;
-  line-height:10px;
-  transition:transform .18s ease;
-}
-.task-verification-toggle[aria-expanded="true"] .task-verification-chevron{
-  transform:rotate(180deg);
-}
-.task-verification-panel{
-  width:100%;
-  padding:11px 13px;
-  border:1px solid rgba(139,199,226,.2);
-  border-radius:13px;
-  background:rgba(139,199,226,.065);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
-  animation:taskVerificationReveal .2s ease both;
-}
-.task-verification-panel[hidden]{display:none!important}
-.task-verification-panel p{
+.task-window .task-card h4{
   margin:0;
-  color:var(--muted);
-  font-size:11px;
-  line-height:1.6;
+  color:#f1f8ff;
+  font:700 17px/1.3 Georgia,serif;
+}
+.task-window .task-card .task-card-description{
+  margin:2px 0 0;
+  padding:2px 0 2px 13px;
+  border-left:2px solid rgba(240,196,119,.72);
+  color:#d6e7f2;
+  font-size:13px;
+  font-weight:500;
+  line-height:1.72;
   white-space:pre-line;
   overflow-wrap:anywhere;
 }
-@keyframes taskVerificationReveal{
-  from{opacity:0;transform:translateY(-4px)}
-  to{opacity:1;transform:translateY(0)}
+.task-window .task-card-foot{
+  margin-top:auto;
+  padding-top:8px;
+  display:flex;
+  justify-content:flex-start;
+  align-items:center;
+}
+.task-window .task-submit-btn{
+  min-height:34px;
+  padding:7px 13px;
+  border-radius:999px;
+  font-size:10px;
+  line-height:1.25;
+  font-weight:750;
+  letter-spacing:.01em;
+  box-shadow:0 3px 9px rgba(0,0,0,.12);
+}
+.task-window .task-submit-btn:hover,
+.task-window .task-submit-btn:focus-visible{
+  transform:translateY(-1px);
+  box-shadow:0 6px 14px rgba(31,105,139,.2);
+}
+.task-window .task-submit-btn .button-butterflies i{
+  width:20px;
+  height:23px;
 }
 @media(max-width:760px){
-  .task-verification-wrap{align-items:stretch}
-  .task-verification-toggle{width:100%}
-  .task-verification-panel{padding:10px 11px}
+  .task-window .task-card{padding:16px;gap:10px}
+  .task-window .task-card .task-card-description{font-size:13px;line-height:1.68}
+  .task-window .task-submit-btn{min-height:36px;padding:8px 13px;font-size:10px}
 }
 </style>
 
@@ -3954,16 +3924,15 @@ async function loadTaskContent(){
       const merged={...TASK_CONTENT_DEFAULTS[row.orb_id],...row.content,
         tasks:Array.isArray(row.content.tasks)?row.content.tasks: TASK_CONTENT_DEFAULTS[row.orb_id].tasks};
       merged.tasks=merged.tasks.map(task=>{
-        let description=String(task.description||'');
-        let verification=String(task.verification||'');
-        if(!verification){
-          const match=description.match(/(?:^|\\n)\\s*(?:📸\\s*)?Способ подтверждения\\s*:\\s*([\\s\\S]*)$/i);
-          if(match){
-            verification=match[1].trim();
-            description=description.slice(0,match.index).trim();
-          }
+        let description=String(task.description||'').trim();
+        const verification=String(task.verification||'').replace(/^\s*(?:📸\s*)?Способ подтверждения\s*:\s*/i,'').trim();
+        // Переносим ранее сохранённое отдельное поле подтверждения в общий текст задания.
+        if(verification&&!description.toLocaleLowerCase().includes(verification.toLocaleLowerCase())){
+          description=[description,'Способ подтверждения:',verification].filter(Boolean).join('\n\n');
         }
-        return {...task,description,verification};
+        const mergedTask={...task,description};
+        delete mergedTask.verification;
+        return mergedTask;
       });
       taskContentByOrb[row.orb_id]=merged;
     }
@@ -3978,66 +3947,23 @@ function renderTaskPanel(orbId){
   $('taskOrbDescription').textContent=content.description||'';
   const kicker=$('taskBackdrop').querySelector('.task-window-head .market-kicker');
   if(kicker)kicker.textContent=content.kicker||'';
-  $('taskList').innerHTML=(content.tasks||[]).map((task,index)=>{
-    const verificationText=String(task.verification||'')
-      .replace(/^\s*(?:📸\s*)?Способ подтверждения\s*:\s*/i,'')
-      .trim();
-    return `
+  $('taskList').innerHTML=(content.tasks||[]).map((task,index)=>`
     <article class="task-card">
       <span class="task-card-number">${escapeHtml(task.number||`Испытание ${index+1}`)}</span>
       <h4>${escapeHtml(task.title||'')}</h4>
       <p class="task-card-description">${escapeHtml(task.description||'')}</p>
-      ${verificationText?`
-        <div class="task-verification-wrap">
-          <button class="task-verification-toggle" type="button" aria-expanded="false" aria-controls="task-verification-${index}">
-            <span class="task-verification-label">
-              <span class="task-verification-icon" aria-hidden="true">✓</span>
-              <span>Способ подтверждения</span>
-            </span>
-            <span class="task-verification-control">
-              <span class="task-verification-action">Показать</span>
-              <span class="task-verification-chevron" aria-hidden="true">⌄</span>
-            </span>
-          </button>
-          <div class="task-verification-panel" id="task-verification-${index}" hidden>
-            <p>${escapeHtml(verificationText)}</p>
-          </div>
-        </div>`:''}
       <div class="task-card-foot">
         <a class="task-submit-btn" href="${TASK_SUBMIT_URL}" target="_blank" rel="noopener noreferrer">
           Отправить задания на проверку
           <span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         </a>
       </div>
-    </article>`;
-  }).join('');
+    </article>`).join('');
   $('taskAdminTools').hidden=!isAdmin;
   $('taskEditorForm').hidden=true;
   $('toggleTaskEditor').textContent='Редактировать тексты';
   $('taskEditorStatus').textContent='';
 }
-$('taskList').addEventListener('click',event=>{
-  const button=event.target.closest('.task-verification-toggle');
-  if(!button)return;
-  const panelId=button.getAttribute('aria-controls');
-  const panel=panelId?document.getElementById(panelId):null;
-  if(!panel)return;
-  const willOpen=button.getAttribute('aria-expanded')!=='true';
-  // Keep the task view tidy: only one confirmation instruction is expanded at a time.
-  $('taskList').querySelectorAll('.task-verification-toggle[aria-expanded="true"]').forEach(openButton=>{
-    if(openButton===button)return;
-    openButton.setAttribute('aria-expanded','false');
-    const openPanelId=openButton.getAttribute('aria-controls');
-    const openPanel=openPanelId?document.getElementById(openPanelId):null;
-    if(openPanel)openPanel.hidden=true;
-    const action=openButton.querySelector('.task-verification-action');
-    if(action)action.textContent='Показать';
-  });
-  button.setAttribute('aria-expanded',String(willOpen));
-  panel.hidden=!willOpen;
-  const action=button.querySelector('.task-verification-action');
-  if(action)action.textContent=willOpen?'Скрыть':'Показать';
-});
 function renderTaskEditor(){
   const content=taskContentFor(activeTaskOrbId);
   const field=(key,label,value,full=false,textarea=false)=>`
@@ -4051,9 +3977,8 @@ function renderTaskEditor(){
   out+=field('description','Описание под заголовком',content.description,true,true);
   out+='</div></div>';
   (content.tasks||[]).forEach((task,index)=>{
-    out+=`<div class="task-editor-group"><h4>Испытание ${index+1}</h4><p class="task-editor-hint">В большое поле ниже вставьте полный текст задания: описание, условия выполнения и любые важные детали. Он заменит текст-заглушку в карточке для посетителей.</p><div class="task-editor-grid">`;
-    out+=field(`task-${index}-description`,'ТЕКСТ ЗАДАНИЯ И УСЛОВИЯ',task.description,true,true);
-    out+=field(`task-${index}-verification`,'СПОСОБ ПОДТВЕРЖДЕНИЯ (отдельно для участников)',task.verification,true,true);
+    out+=`<div class="task-editor-group"><h4>Испытание ${index+1}</h4><p class="task-editor-hint">Вставьте сюда полный текст задания: описание, условия и способ подтверждения. Все важные детали можно разместить в одном поле — абзацы и переносы строк сохранятся.</p><div class="task-editor-grid">`;
+    out+=field(`task-${index}-description`,'ПОЛНЫЙ ТЕКСТ ЗАДАНИЯ И УСЛОВИЯ',task.description,true,true);
     out+=field(`task-${index}-title`,'Название задания',task.title);
     out+=field(`task-${index}-number`,'Метка испытания',task.number);
     out+='</div></div>';
@@ -4078,6 +4003,7 @@ $('taskEditorForm').addEventListener('submit',async event=>{
       const match=key.match(/^task-(\d+)-(.+)$/);if(match&&updated.tasks[Number(match[1])])updated.tasks[Number(match[1])][match[2]]=input.value.trim();
     }else updated[key]=input.value.trim();
   });
+  updated.tasks=updated.tasks.map(task=>{const cleanTask={...task};delete cleanTask.verification;return cleanTask;});
   $('taskEditorStatus').textContent='Сохраняем…';
   const {error}=await supabaseClient.from('orb_task_content').upsert({
     orb_id:activeTaskOrbId,content:updated,updated_by:currentUser.id,updated_at:new Date().toISOString()
