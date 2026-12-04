@@ -2451,6 +2451,102 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
 @media(max-width:650px){.admin-cabinet-window .admin-tool-participants-wide{grid-column:auto}}
 </style>
 
+
+<style id="task-verification-disclosure-styles">
+/* Способ подтверждения: компактное раскрытие вместо постоянно открытой второй карточки */
+.task-verification-wrap{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:7px;
+  margin-top:1px;
+}
+.task-verification-toggle{
+  display:inline-flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  max-width:100%;
+  min-height:34px;
+  padding:7px 11px;
+  border:1px solid rgba(139,199,226,.28);
+  border-radius:999px;
+  background:rgba(139,199,226,.075);
+  color:var(--ink);
+  font-family:inherit;font-size:11px;font-weight:700;line-height:1.2;
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.task-verification-toggle:hover,
+.task-verification-toggle:focus-visible{
+  background:rgba(139,199,226,.15);
+  border-color:rgba(139,199,226,.55);
+  box-shadow:0 0 0 3px rgba(139,199,226,.08);
+  outline:none;
+}
+.task-verification-label,
+.task-verification-control{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+}
+.task-verification-icon{
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 18px;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  background:rgba(139,199,226,.2);
+  color:#bfeafa;
+  font-size:11px;
+  font-weight:900;
+}
+.task-verification-action{
+  color:var(--muted);
+  font-size:10px;
+  font-weight:700;
+}
+.task-verification-chevron{
+  display:inline-block;
+  color:#bfeafa;
+  font-size:15px;
+  line-height:10px;
+  transition:transform .18s ease;
+}
+.task-verification-toggle[aria-expanded="true"] .task-verification-chevron{
+  transform:rotate(180deg);
+}
+.task-verification-panel{
+  width:100%;
+  padding:11px 13px;
+  border:1px solid rgba(139,199,226,.2);
+  border-radius:13px;
+  background:rgba(139,199,226,.065);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+  animation:taskVerificationReveal .2s ease both;
+}
+.task-verification-panel[hidden]{display:none!important}
+.task-verification-panel p{
+  margin:0;
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.6;
+  white-space:pre-line;
+  overflow-wrap:anywhere;
+}
+@keyframes taskVerificationReveal{
+  from{opacity:0;transform:translateY(-4px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(max-width:760px){
+  .task-verification-wrap{align-items:stretch}
+  .task-verification-toggle{width:100%}
+  .task-verification-panel{padding:10px 11px}
+}
+</style>
+
 </head>
 <body>
 <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
@@ -3882,24 +3978,66 @@ function renderTaskPanel(orbId){
   $('taskOrbDescription').textContent=content.description||'';
   const kicker=$('taskBackdrop').querySelector('.task-window-head .market-kicker');
   if(kicker)kicker.textContent=content.kicker||'';
-  $('taskList').innerHTML=(content.tasks||[]).map((task,index)=>`
+  $('taskList').innerHTML=(content.tasks||[]).map((task,index)=>{
+    const verificationText=String(task.verification||'')
+      .replace(/^\s*(?:📸\s*)?Способ подтверждения\s*:\s*/i,'')
+      .trim();
+    return `
     <article class="task-card">
       <span class="task-card-number">${escapeHtml(task.number||`Испытание ${index+1}`)}</span>
       <h4>${escapeHtml(task.title||'')}</h4>
       <p class="task-card-description">${escapeHtml(task.description||'')}</p>
-      ${task.verification?`<div class="task-verification"><strong>Способ подтверждения</strong><p>${escapeHtml(task.verification)}</p></div>`:''}
+      ${verificationText?`
+        <div class="task-verification-wrap">
+          <button class="task-verification-toggle" type="button" aria-expanded="false" aria-controls="task-verification-${index}">
+            <span class="task-verification-label">
+              <span class="task-verification-icon" aria-hidden="true">✓</span>
+              <span>Способ подтверждения</span>
+            </span>
+            <span class="task-verification-control">
+              <span class="task-verification-action">Показать</span>
+              <span class="task-verification-chevron" aria-hidden="true">⌄</span>
+            </span>
+          </button>
+          <div class="task-verification-panel" id="task-verification-${index}" hidden>
+            <p>${escapeHtml(verificationText)}</p>
+          </div>
+        </div>`:''}
       <div class="task-card-foot">
         <a class="task-submit-btn" href="${TASK_SUBMIT_URL}" target="_blank" rel="noopener noreferrer">
           Отправить задания на проверку
           <span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         </a>
       </div>
-    </article>`).join('');
+    </article>`;
+  }).join('');
   $('taskAdminTools').hidden=!isAdmin;
   $('taskEditorForm').hidden=true;
   $('toggleTaskEditor').textContent='Редактировать тексты';
   $('taskEditorStatus').textContent='';
 }
+$('taskList').addEventListener('click',event=>{
+  const button=event.target.closest('.task-verification-toggle');
+  if(!button)return;
+  const panelId=button.getAttribute('aria-controls');
+  const panel=panelId?document.getElementById(panelId):null;
+  if(!panel)return;
+  const willOpen=button.getAttribute('aria-expanded')!=='true';
+  // Keep the task view tidy: only one confirmation instruction is expanded at a time.
+  $('taskList').querySelectorAll('.task-verification-toggle[aria-expanded="true"]').forEach(openButton=>{
+    if(openButton===button)return;
+    openButton.setAttribute('aria-expanded','false');
+    const openPanelId=openButton.getAttribute('aria-controls');
+    const openPanel=openPanelId?document.getElementById(openPanelId):null;
+    if(openPanel)openPanel.hidden=true;
+    const action=openButton.querySelector('.task-verification-action');
+    if(action)action.textContent='Показать';
+  });
+  button.setAttribute('aria-expanded',String(willOpen));
+  panel.hidden=!willOpen;
+  const action=button.querySelector('.task-verification-action');
+  if(action)action.textContent=willOpen?'Скрыть':'Показать';
+});
 function renderTaskEditor(){
   const content=taskContentFor(activeTaskOrbId);
   const field=(key,label,value,full=false,textarea=false)=>`
