@@ -2557,7 +2557,7 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
     <span class="notification-label">Новости 📰</span><i class="notification-dot" id="notificationDot" hidden></i><span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
   </button>
   <button class="ghost-btn" id="musicToggle" type="button" aria-label="Открыть настройки музыки" title="Музыка">Музыка 🎵<span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
-  <button class="ghost-btn" id="helpBtn">Помощь<span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+  <button class="ghost-btn" id="helpBtn">Помощь ⁉️<span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
   <button class="ghost-btn admin-access-button" id="adminBtn" type="button">Вход для администратора<span class="admin-hover-emojis" aria-hidden="true"><i>А</i><i>А</i></span></button>
 </div>
 </header>
@@ -2821,6 +2821,7 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
       <h2 id="marketTitle">Праздничная ярмарка</h2>
       <p id="marketSectionDescriptionText">Загляни в праздничную ярмарку и познакомься с наградами новогоднего события.</p>
     </div>
+    <div class="market-art-column">
     <div class="market-fair-scene" aria-label="Праздничная ярмарка с ёлкой, ларьками и подарками">
 
       <div class="market-stall market-stall-left" aria-hidden="true"><div class="market-stall-roof"></div><div class="market-stall-awning"></div><div class="market-stall-counter"><i></i><i></i><i></i></div><div class="market-stall-garland"></div></div>
@@ -2871,6 +2872,10 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
       <div class="market-snowman snowman-left" aria-hidden="true"><i></i><b></b><span></span></div><div class="market-snowman snowman-right" aria-hidden="true"><i></i><b></b><span></span></div>
     </div>
     <div class="market-opening-status" id="marketOpeningStatus" aria-live="polite" hidden></div>
+    <button class="market-visit" id="visitMarketBtn" type="button">Посетить
+      <span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    </button>
+    </div>
     <div class="market-opening-admin" id="marketOpeningAdmin" hidden>
       <div class="market-editor-heading"><strong>Управление временем работы ярмарки</strong><button type="button" class="market-editor-close" id="closeMarketOpeningAdmin" aria-label="Закрыть редактор">×</button></div>
       <label class="market-admin-check"><input type="checkbox" id="marketTimerEnabled"> Показывать таймер посетителям</label>
@@ -2881,6 +2886,74 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
         <label>Дата и время открытия<input type="datetime-local" id="marketOpensAt"></label>
         <label>Дата и время закрытия<input type="datetime-local" id="marketClosesAt"></label>
       </div>
+      <section class="market-timer-style-editor" aria-labelledby="marketTimerStyleTitle">
+        <div class="market-timer-style-head">
+          <div>
+            <strong id="marketTimerStyleTitle">Оформление таймера</strong>
+            <p>Настрой внешний вид таймера отдельно от текста и иллюстрации ярмарки.</p>
+          </div>
+          <button type="button" class="market-editor-button secondary" id="resetMarketTimerStyle">Сбросить оформление</button>
+        </div>
+        <label class="market-timer-preset-field">Готовый стиль
+          <select id="marketTimerPreset">
+            <option value="custom">Свой стиль</option>
+            <option value="winter">Зимний синий</option>
+            <option value="ice">Ледяной</option>
+            <option value="gold">Золотой</option>
+            <option value="rose">Розовый</option>
+            <option value="minimal">Минималистичный</option>
+          </select>
+        </label>
+        <div class="market-timer-color-grid">
+          <label>Цвет текста<input type="color" id="marketTimerTextColor" value="#e7f5ff"></label>
+          <label>Цвет фона<input type="color" id="marketTimerBackgroundColor" value="#071c2c"></label>
+          <label>Цвет рамки<input type="color" id="marketTimerBorderColor" value="#8abbd2"></label>
+          <label>Цвет свечения<input type="color" id="marketTimerGlowColor" value="#67c9f0"></label>
+        </div>
+        <div class="market-timer-range-grid">
+          <label>Размер текста <output id="marketTimerFontSizeValue">15 px</output>
+            <input type="range" id="marketTimerFontSize" min="11" max="24" step="1" value="15">
+          </label>
+          <label>Прозрачность фона <output id="marketTimerOpacityValue">82%</output>
+            <input type="range" id="marketTimerOpacity" min="25" max="100" step="1" value="82">
+          </label>
+          <label>Скругление углов <output id="marketTimerRadiusValue">24 px</output>
+            <input type="range" id="marketTimerRadius" min="8" max="40" step="1" value="24">
+          </label>
+          <label>Толщина рамки <output id="marketTimerBorderWidthValue">1 px</output>
+            <input type="range" id="marketTimerBorderWidth" min="0" max="4" step="1" value="1">
+          </label>
+          <label>Сила свечения <output id="marketTimerGlowStrengthValue">16</output>
+            <input type="range" id="marketTimerGlowStrength" min="0" max="36" step="1" value="16">
+          </label>
+          <label>Ширина таймера <output id="marketTimerWidthValue">100%</output>
+            <input type="range" id="marketTimerWidth" min="55" max="100" step="1" value="100">
+          </label>
+        </div>
+        <div class="market-timer-options">
+          <label><input type="checkbox" id="marketTimerGlowEnabled" checked> Свечение</label>
+          <label><input type="checkbox" id="marketTimerSnowflake"> Снежинка перед текстом</label>
+          <label>Анимация
+            <select id="marketTimerAnimation">
+              <option value="none">Без анимации</option>
+              <option value="pulse">Мягкое пульсирование</option>
+              <option value="float">Лёгкое парение</option>
+            </select>
+          </label>
+          <label>Начертание
+            <select id="marketTimerFontWeight">
+              <option value="600">Полужирное</option>
+              <option value="700">Жирное</option>
+              <option value="800" selected>Очень жирное</option>
+              <option value="900">Максимально жирное</option>
+            </select>
+          </label>
+        </div>
+        <div class="market-timer-preview-area">
+          <span>Предпросмотр</span>
+          <div class="market-opening-status market-timer-preview" id="marketTimerPreview">Ярмарка откроется через 12 д. 08:15:40</div>
+        </div>
+      </section>
       <label><input type="checkbox" id="marketTextGlow"> Подсветка текста блока</label>
       <label>Описание блока для посетителей<input type="text" id="marketSectionDescription" maxlength="240" placeholder="Текст под заголовком ярмарки"></label>
       <strong>Отдельное оформление ёлки ярмарки</strong>
@@ -2891,9 +2964,6 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
       <button type="button" id="saveMarketOpeningSettings" class="market-save-settings">Сохранить настройки</button>
       <span id="marketOpeningNote" aria-live="polite"></span>
     </div>
-    <button class="market-visit" id="visitMarketBtn" type="button">Посетить
-      <span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-    </button>
   </div>
 </section>
 
@@ -6173,20 +6243,121 @@ body.task-modal-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.market-fair-scene *{animation:none!important}}
 </style>
 <script id="zgot-market-opening-settings">
-(()=> {
+(()=>{
  const $=id=>document.getElementById(id);
- const card=document.querySelector('.market-card');
+ const card=document.querySelector('#marketSection .market-card');
  const status=$('marketOpeningStatus'),adminBox=$('marketOpeningAdmin');
  const toggle=$('toggleMarketOpeningAdmin');
- if(!card||!status)return;
+ if(!card||!status||!adminBox)return;
  const table='site_market_settings';
- let cfg={timer_enabled:false,timer_mode:'opening',opens_at:null,closes_at:null,text_glow:false};
+ const DEFAULT_STYLE={
+   textColor:'#e7f5ff',backgroundColor:'#071c2c',borderColor:'#8abbd2',glowColor:'#67c9f0',
+   fontSize:15,opacity:82,radius:24,borderWidth:1,glowStrength:16,width:100,
+   glowEnabled:true,snowflake:false,animation:'none',fontWeight:800
+ };
+ const PRESETS={
+   winter:{...DEFAULT_STYLE},
+   ice:{...DEFAULT_STYLE,textColor:'#f2fcff',backgroundColor:'#071d30',borderColor:'#b9eaff',glowColor:'#8de5ff',fontSize:16,opacity:78,radius:28,glowStrength:24,animation:'pulse'},
+   gold:{...DEFAULT_STYLE,textColor:'#fff2d1',backgroundColor:'#271e10',borderColor:'#e9bf70',glowColor:'#f1bd58',fontSize:16,opacity:88,radius:22,glowStrength:22,snowflake:false},
+   rose:{...DEFAULT_STYLE,textColor:'#fff0f6',backgroundColor:'#281522',borderColor:'#f3a9c5',glowColor:'#f28db8',fontSize:15,opacity:84,radius:26,glowStrength:22,animation:'float'},
+   minimal:{...DEFAULT_STYLE,textColor:'#e8f3fa',backgroundColor:'#0b2233',borderColor:'#57758a',glowColor:'#57758a',fontSize:14,opacity:92,radius:12,borderWidth:1,glowStrength:0,glowEnabled:false,animation:'none'}
+ };
+ let cfg={timer_enabled:false,timer_mode:'opening',opens_at:null,closes_at:null,text_glow:false,timer_style:{...DEFAULT_STYLE}};
  const isSiteAdmin=()=>Boolean(window.isAdmin||(typeof isAdmin!=='undefined'&&isAdmin));
- function fmt(v){if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+ const db=()=>typeof supabaseClient!=='undefined'?supabaseClient:window.supabaseClient;
+ const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number(v)||min));
+ const validColor=(v,fallback)=>/^#[0-9a-f]{6}$/i.test(String(v||''))?String(v):fallback;
+ function normalizedStyle(raw){
+   const s={...DEFAULT_STYLE,...(raw&&typeof raw==='object'?raw:{})};
+   return {
+     textColor:validColor(s.textColor,DEFAULT_STYLE.textColor),
+     backgroundColor:validColor(s.backgroundColor,DEFAULT_STYLE.backgroundColor),
+     borderColor:validColor(s.borderColor,DEFAULT_STYLE.borderColor),
+     glowColor:validColor(s.glowColor,DEFAULT_STYLE.glowColor),
+     fontSize:clamp(s.fontSize,11,24),opacity:clamp(s.opacity,25,100),
+     radius:clamp(s.radius,8,40),borderWidth:clamp(s.borderWidth,0,4),
+     glowStrength:clamp(s.glowStrength,0,36),width:clamp(s.width,55,100),
+     glowEnabled:s.glowEnabled!==false,snowflake:!!s.snowflake,
+     animation:['none','pulse','float'].includes(s.animation)?s.animation:'none',
+     fontWeight:[600,700,800,900].includes(Number(s.fontWeight))?Number(s.fontWeight):800
+   };
+ }
+ function hexToRgba(hex,alpha){
+   const h=hex.replace('#','');
+   const n=parseInt(h,16);
+   return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${clamp(alpha,0,1)})`;
+ }
+ function applyStyle(el,raw){
+   const s=normalizedStyle(raw);
+   el.style.setProperty('--market-timer-text',s.textColor);
+   el.style.setProperty('--market-timer-background',hexToRgba(s.backgroundColor,s.opacity/100));
+   el.style.setProperty('--market-timer-border',s.borderColor);
+   el.style.setProperty('--market-timer-glow',s.glowColor);
+   el.style.setProperty('--market-timer-glow-strength',`${s.glowStrength}px`);
+   el.style.setProperty('--market-timer-border-width',`${s.borderWidth}px`);
+   el.style.setProperty('--market-timer-radius',`${s.radius}px`);
+   el.style.setProperty('--market-timer-font-size',`${s.fontSize}px`);
+   el.style.setProperty('--market-timer-font-weight',String(s.fontWeight));
+   el.style.setProperty('--market-timer-width',`${s.width}%`);
+   el.classList.toggle('has-timer-glow',s.glowEnabled&&s.glowStrength>0);
+   el.classList.toggle('timer-animation-pulse',s.animation==='pulse');
+   el.classList.toggle('timer-animation-float',s.animation==='float');
+ }
+ function getTimerStyleFromControls(){
+   return normalizedStyle({
+     textColor:$('marketTimerTextColor').value,
+     backgroundColor:$('marketTimerBackgroundColor').value,
+     borderColor:$('marketTimerBorderColor').value,
+     glowColor:$('marketTimerGlowColor').value,
+     fontSize:$('marketTimerFontSize').value,
+     opacity:$('marketTimerOpacity').value,
+     radius:$('marketTimerRadius').value,
+     borderWidth:$('marketTimerBorderWidth').value,
+     glowStrength:$('marketTimerGlowStrength').value,
+     width:$('marketTimerWidth').value,
+     glowEnabled:$('marketTimerGlowEnabled').checked,
+     snowflake:$('marketTimerSnowflake').checked,
+     animation:$('marketTimerAnimation').value,
+     fontWeight:$('marketTimerFontWeight').value
+   });
+ }
+ function fillStyleControls(raw){
+   const s=normalizedStyle(raw);
+   $('marketTimerTextColor').value=s.textColor;
+   $('marketTimerBackgroundColor').value=s.backgroundColor;
+   $('marketTimerBorderColor').value=s.borderColor;
+   $('marketTimerGlowColor').value=s.glowColor;
+   $('marketTimerFontSize').value=s.fontSize;
+   $('marketTimerOpacity').value=s.opacity;
+   $('marketTimerRadius').value=s.radius;
+   $('marketTimerBorderWidth').value=s.borderWidth;
+   $('marketTimerGlowStrength').value=s.glowStrength;
+   $('marketTimerWidth').value=s.width;
+   $('marketTimerGlowEnabled').checked=s.glowEnabled;
+   $('marketTimerSnowflake').checked=s.snowflake;
+   $('marketTimerAnimation').value=s.animation;
+   $('marketTimerFontWeight').value=String(s.fontWeight);
+   updateRangeLabels(s);
+   applyStyle($('marketTimerPreview'),s);
+ }
+ function updateRangeLabels(s){
+   $('marketTimerFontSizeValue').textContent=`${s.fontSize} px`;
+   $('marketTimerOpacityValue').textContent=`${s.opacity}%`;
+   $('marketTimerRadiusValue').textContent=`${s.radius} px`;
+   $('marketTimerBorderWidthValue').textContent=`${s.borderWidth} px`;
+   $('marketTimerGlowStrengthValue').textContent=String(s.glowStrength);
+   $('marketTimerWidthValue').textContent=`${s.width}%`;
+ }
+ function previewStyle(){
+   const s=getTimerStyleFromControls();
+   updateRangeLabels(s);
+   applyStyle($('marketTimerPreview'),s);
+ }
  function paint(){
+   const s=normalizedStyle(cfg.timer_style);
+   applyStyle(status,s);
    card.classList.toggle('market-text-glow',!!cfg.text_glow);
    if(!cfg.timer_enabled){status.hidden=true;return;}
-   status.hidden=false;
    const now=Date.now(),open=cfg.opens_at?new Date(cfg.opens_at).getTime():null,close=cfg.closes_at?new Date(cfg.closes_at).getTime():null;
    let label='';
    if(cfg.timer_mode==='closing'){
@@ -6196,41 +6367,83 @@ body.task-modal-open{overflow:hidden}
      if(!open){status.hidden=true;return;}
      label=now<open?'Ярмарка откроется через '+count(open-now):'Ярмарка уже открыта';
    }
-   status.textContent=label;
+   status.textContent=(s.snowflake?'❄️ ':'')+label;
+   status.hidden=false;
  }
- function count(ms){const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000);return `${d?d+' д. ':''}${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;}
- function fill(){ $('marketTimerEnabled').checked=!!cfg.timer_enabled;$('marketTimerMode').value=cfg.timer_mode||'opening';$('marketOpensAt').value=cfg.opens_at?new Date(cfg.opens_at).toISOString().slice(0,16):'';$('marketClosesAt').value=cfg.closes_at?new Date(cfg.closes_at).toISOString().slice(0,16):'';$('marketTextGlow').checked=!!cfg.text_glow;}
+ function count(ms){
+   const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000);
+   return `${d?d+' д. ':''}${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+ }
+ function fill(){
+   $('marketTimerEnabled').checked=!!cfg.timer_enabled;
+   $('marketTimerMode').value=cfg.timer_mode||'opening';
+   $('marketOpensAt').value=cfg.opens_at?new Date(cfg.opens_at).toISOString().slice(0,16):'';
+   $('marketClosesAt').value=cfg.closes_at?new Date(cfg.closes_at).toISOString().slice(0,16):'';
+   $('marketTextGlow').checked=!!cfg.text_glow;
+   fillStyleControls(cfg.timer_style);
+ }
  async function load(){
-   const db=()=>typeof supabaseClient!=='undefined'?supabaseClient:window.supabaseClient;
    if(!db())return;
    const {data,error}=await db().from(table).select('timer_enabled,timer_mode,opens_at,closes_at,text_glow').eq('id',true).maybeSingle();
    if(error){console.warn('Market settings:',error.message);return;}
    if(data)cfg={...cfg,...data};
+   // timer_style is introduced by the accompanying SQL migration; load it separately
+   // so that the rest of the fair settings still work if the migration has not yet run.
+   const styleResult=await db().from(table).select('timer_style').eq('id',true).maybeSingle();
+   if(!styleResult.error&&styleResult.data?.timer_style)cfg.timer_style=normalizedStyle(styleResult.data.timer_style);
+   else if(styleResult.error)console.warn('Market timer style migration is not applied yet:',styleResult.error.message);
    paint();
    syncAdminToggle();
-   if(isSiteAdmin()) fill();
+   if(isSiteAdmin())fill();
  }
- // Кнопка редактора остаётся единственной точкой входа — «Настройки ярмарки».
- // Проверяем права после авторизации: при первой загрузке isAdmin ещё может быть false.
- function syncAdminToggle(){
-   if(toggle) toggle.hidden=!isSiteAdmin();
- }
- window.addEventListener('zgot-auth-updated',syncAdminToggle);
+ function syncAdminToggle(){if(toggle)toggle.hidden=!isSiteAdmin();}
+ window.addEventListener('zgot-auth-updated',()=>{
+   syncAdminToggle();
+   if(isSiteAdmin())fill();
+ });
  toggle?.addEventListener('click',()=>{
-   if(!isSiteAdmin()) return;
+   if(!isSiteAdmin())return;
    adminBox.hidden=!adminBox.hidden;
    if(!adminBox.hidden){fill();adminBox.scrollIntoView({behavior:'smooth',block:'center'});}
  });
  $('closeMarketOpeningAdmin')?.addEventListener('click',()=>{adminBox.hidden=true;});
+ $('marketTimerPreset')?.addEventListener('change',()=>{
+   const preset=PRESETS[$('marketTimerPreset').value];
+   if(preset)fillStyleControls(preset);
+ });
+ ['marketTimerTextColor','marketTimerBackgroundColor','marketTimerBorderColor','marketTimerGlowColor',
+  'marketTimerFontSize','marketTimerOpacity','marketTimerRadius','marketTimerBorderWidth',
+  'marketTimerGlowStrength','marketTimerWidth','marketTimerGlowEnabled','marketTimerSnowflake',
+  'marketTimerAnimation','marketTimerFontWeight'].forEach(id=>{
+    $(id)?.addEventListener('input',()=>{
+      $('marketTimerPreset').value='custom';
+      previewStyle();
+    });
+    $(id)?.addEventListener('change',()=>{
+      $('marketTimerPreset').value='custom';
+      previewStyle();
+    });
+  });
+ $('resetMarketTimerStyle')?.addEventListener('click',()=>{
+   $('marketTimerPreset').value='winter';
+   fillStyleControls(DEFAULT_STYLE);
+ });
  $('saveMarketOpeningSettings')?.addEventListener('click',async()=>{
-   const db=()=>typeof supabaseClient!=='undefined'?supabaseClient:window.supabaseClient;
    if(!isSiteAdmin()||!db())return;
    const opens=$('marketOpensAt').value,closes=$('marketClosesAt').value;
-   if(opens&&closes&&new Date(closes)<=new Date(opens)){$('marketOpeningNote').textContent='Время закрытия должно быть позже открытия.';return;}
-   const payload={id:true,timer_enabled:$('marketTimerEnabled').checked,timer_mode:$('marketTimerMode').value,opens_at:opens?new Date(opens).toISOString():null,closes_at:closes?new Date(closes).toISOString():null,text_glow:$('marketTextGlow').checked,updated_at:new Date().toISOString()};
+   if(opens&&closes&&new Date(closes)<=new Date(opens)){
+     $('marketOpeningNote').textContent='Время закрытия должно быть позже открытия.';return;
+   }
+   const style=getTimerStyleFromControls();
+   const payload={
+     id:true,timer_enabled:$('marketTimerEnabled').checked,timer_mode:$('marketTimerMode').value,
+     opens_at:opens?new Date(opens).toISOString():null,
+     closes_at:closes?new Date(closes).toISOString():null,
+     text_glow:$('marketTextGlow').checked,timer_style:style,updated_at:new Date().toISOString()
+   };
    const {error}=await db().from(table).upsert(payload,{onConflict:'id'});
    $('marketOpeningNote').textContent=error?'Ошибка сохранения: '+error.message:'Настройки сохранены.';
-   if(!error){cfg={...cfg,...payload};paint();}
+   if(!error){cfg={...cfg,...payload};paint();fillStyleControls(style);}
  });
  load();
  setInterval(()=>{paint();syncAdminToggle();},1000);
@@ -6972,6 +7185,232 @@ body.task-modal-open{overflow:hidden}
   }
 }
 
+</style>
+
+
+<style id="market-timer-design-and-mobile-responsiveness">
+/* The fair artwork, its timer and the Visit button now form one predictable column. */
+#marketSection .market-card{
+  grid-template-areas:"copy scene" "admin admin"!important;
+  grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr)!important;
+  align-items:start!important;
+}
+#marketSection .market-copy{grid-area:copy!important}
+#marketSection .market-art-column{
+  grid-area:scene!important;
+  min-width:0!important;width:100%!important;
+  display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:flex-start!important;
+  gap:12px!important;
+}
+#marketSection .market-art-column .market-fair-scene{
+  grid-area:auto!important;order:0!important;
+  width:100%!important;max-width:100%!important;
+  margin:0 auto!important;flex:none!important;
+}
+#marketSection .market-art-column .market-opening-status{
+  grid-area:auto!important;order:1!important;
+  position:relative!important;z-index:5!important;
+  width:var(--market-timer-width,100%)!important;
+  max-width:100%!important;margin:0 auto!important;
+  padding:10px 16px!important;box-sizing:border-box!important;
+  text-align:center!important;white-space:normal!important;
+  overflow-wrap:anywhere!important;line-height:1.45!important;
+  color:var(--market-timer-text,#e7f5ff)!important;
+  background:var(--market-timer-background,rgba(7,28,44,.82))!important;
+  border:var(--market-timer-border-width,1px) solid var(--market-timer-border,#8abbd2)!important;
+  border-radius:var(--market-timer-radius,24px)!important;
+  font-size:var(--market-timer-font-size,15px)!important;
+  font-weight:var(--market-timer-font-weight,800)!important;
+  font-variant-numeric:tabular-nums!important;
+  box-shadow:none!important;
+  backdrop-filter:blur(10px)!important;
+  -webkit-backdrop-filter:blur(10px)!important;
+}
+#marketSection .market-art-column .market-opening-status.has-timer-glow{
+  box-shadow:0 0 var(--market-timer-glow-strength,16px) var(--market-timer-glow),inset 0 1px rgba(255,255,255,.09)!important;
+}
+#marketSection .market-art-column .market-opening-status.timer-animation-pulse{
+  animation:marketTimerPulse 3.2s ease-in-out infinite!important;
+}
+#marketSection .market-art-column .market-opening-status.timer-animation-float{
+  animation:marketTimerFloat 4.2s ease-in-out infinite!important;
+}
+@keyframes marketTimerPulse{
+  0%,100%{filter:brightness(1)}
+  50%{filter:brightness(1.12)}
+}
+@keyframes marketTimerFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-3px)}
+}
+#marketSection .market-art-column .market-visit{
+  grid-area:auto!important;order:2!important;
+  position:relative!important;align-self:center!important;justify-self:center!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:auto!important;min-width:145px!important;max-width:100%!important;
+  margin:0 auto!important;flex:none!important;
+}
+#marketSection .market-opening-admin{
+  grid-area:admin!important;justify-self:stretch!important;
+  width:min(760px,100%)!important;max-width:100%!important;
+  box-sizing:border-box!important;margin:14px auto 0!important;
+}
+#marketSection .market-opening-status[hidden]{display:none!important}
+#marketSection .market-art-column .market-visit{z-index:4!important}
+
+/* Timer editor: roomy controls that remain easy to use on touch screens. */
+#marketSection .market-timer-style-editor{
+  display:grid!important;gap:12px!important;
+  padding:14px!important;border:1px solid rgba(145,205,231,.22)!important;
+  border-radius:16px!important;background:rgba(9,32,49,.55)!important;
+}
+#marketSection .market-timer-style-head{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;flex-wrap:wrap!important;
+}
+#marketSection .market-timer-style-head strong{font-size:15px!important;color:#e9f5fc!important}
+#marketSection .market-timer-style-head p{margin:4px 0 0!important;color:#a9c2d2!important;font-size:12px!important;line-height:1.5!important}
+#marketSection .market-timer-style-editor label{
+  min-width:0!important;display:flex!important;flex-direction:column!important;gap:6px!important;
+  color:#c2d8e6!important;font-size:12px!important;font-weight:650!important;
+}
+#marketSection .market-timer-preset-field select,
+#marketSection .market-timer-options select{
+  width:100%!important;min-width:0!important;min-height:40px!important;
+  padding:8px 11px!important;border:1px solid rgba(145,205,231,.3)!important;
+  border-radius:10px!important;background:#0a2235!important;color:#edf8ff!important;
+  box-sizing:border-box!important;
+}
+#marketSection .market-timer-color-grid{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;
+}
+#marketSection .market-timer-color-grid input[type="color"]{
+  width:100%!important;height:38px!important;padding:3px!important;
+  border:1px solid rgba(145,205,231,.3)!important;border-radius:9px!important;
+  background:#0a2235!important;box-sizing:border-box!important;cursor:pointer!important;
+}
+#marketSection .market-timer-range-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:11px 14px!important;
+}
+#marketSection .market-timer-range-grid label{
+  display:grid!important;grid-template-columns:1fr auto!important;align-items:center!important;gap:6px 8px!important;
+}
+#marketSection .market-timer-range-grid output{
+  color:#e7c98e!important;font-size:11px!important;font-weight:800!important;
+}
+#marketSection .market-timer-range-grid input[type="range"]{
+  grid-column:1/-1!important;width:100%!important;min-width:0!important;accent-color:#58b7d4!important;
+}
+#marketSection .market-timer-options{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px 14px!important;
+}
+#marketSection .market-timer-options label:has(input[type="checkbox"]){
+  flex-direction:row!important;align-items:center!important;min-height:38px!important;
+}
+#marketSection .market-timer-options input[type="checkbox"]{
+  width:17px!important;height:17px!important;flex:0 0 17px!important;accent-color:#4ca6c8!important;
+}
+#marketSection .market-timer-preview-area{
+  display:grid!important;gap:8px!important;padding:11px!important;
+  border-radius:12px!important;background:rgba(4,17,29,.42)!important;
+}
+#marketSection .market-timer-preview-area>span{font-size:11px!important;color:#9fb8c8!important;font-weight:800!important}
+#marketSection .market-timer-preview{
+  display:block!important;visibility:visible!important;
+  width:var(--market-timer-width,100%)!important;max-width:100%!important;margin:0 auto!important;
+}
+#marketSection .market-timer-preview.timer-animation-pulse,
+#marketSection .market-timer-preview.timer-animation-float{animation:none!important}
+#marketSection .market-timer-style-editor .market-editor-button{min-height:38px!important;padding:8px 13px!important}
+
+/* Main site layout and all modal windows: prevent horizontal overflow on phones. */
+@media(max-width:700px){
+  html,body{max-width:100%;overflow-x:hidden}
+  .top-actions{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:8px!important}
+  .top-actions>button{max-width:100%!important;min-height:42px!important}
+  .task-backdrop,.market-backdrop,.market-detail-backdrop,.market-editor-backdrop,
+  .modal-backdrop,.admin-cabinet-backdrop,.market-crop-backdrop{
+    padding:8px!important;box-sizing:border-box!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  .task-window,.market-window,.market-detail-window,.market-editor-window,
+  .admin-cabinet-window,.modal-backdrop>.modal,.market-crop-window{
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    max-height:calc(100dvh - 16px)!important;
+    margin:auto!important;box-sizing:border-box!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+  }
+  .task-window{padding:18px 13px!important}
+  .task-list{grid-template-columns:minmax(0,1fr)!important;min-width:0!important}
+  .task-card{min-width:0!important;width:100%!important;box-sizing:border-box!important}
+  .task-card-description,.task-completion-reward,.task-completion-reward-copy{overflow-wrap:anywhere!important}
+  .market-window{padding:17px 12px!important}
+  .market-window-head{align-items:flex-start!important}
+  .market-window-head h2{font-size:clamp(21px,6vw,27px)!important}
+  .market-prizes{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .market-detail-window,.market-editor-window{padding:17px 12px!important}
+  .market-editor-grid{grid-template-columns:minmax(0,1fr)!important}
+  .market-crop-window{padding:15px 11px!important}
+  .market-crop-actions{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important}
+  .admin-cabinet-window{padding:17px 12px!important}
+  .admin-cabinet-grid,.admin-tools-grid{grid-template-columns:minmax(0,1fr)!important}
+  .admin-cabinet-card,.admin-tool{min-width:0!important;width:100%!important;box-sizing:border-box!important}
+  .admin-cabinet-head{gap:10px!important;align-items:flex-start!important}
+  .admin-cabinet-head h2{font-size:clamp(21px,6vw,26px)!important}
+  .admin-cabinet-actions{flex-wrap:wrap!important}
+  .notifications-modal,.music-modal,.miracle-admin-modal{width:100%!important;max-width:100%!important}
+  .form-grid{grid-template-columns:minmax(0,1fr)!important}
+  input,select,textarea,button{max-width:100%}
+  .market-opening-fields{grid-template-columns:minmax(0,1fr)!important}
+  #marketSection .market-card{
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:"copy" "scene" "admin"!important;
+    gap:14px!important;padding:58px 14px 18px!important;
+    min-height:0!important;height:auto!important;
+  }
+  #marketSection .market-copy{grid-area:copy!important;width:100%!important}
+  #marketSection .market-art-column{
+    grid-area:scene!important;width:100%!important;gap:11px!important;
+    align-items:center!important;justify-content:flex-start!important;
+  }
+  #marketSection .market-art-column .market-fair-scene{
+    width:100%!important;height:clamp(270px,78vw,350px)!important;
+    max-width:100%!important;margin:0 auto!important;overflow:hidden!important;
+  }
+  #marketSection .market-art-column .market-opening-status{
+    width:min(var(--market-timer-width,100%),100%)!important;
+    min-width:0!important;padding:10px 12px!important;
+    font-size:clamp(12px,var(--market-timer-font-size,15px),18px)!important;
+  }
+  #marketSection .market-art-column .market-visit{
+    align-self:center!important;justify-self:center!important;
+    margin:0 auto!important;width:auto!important;min-width:150px!important;
+  }
+  #marketSection .market-opening-admin{
+    grid-area:admin!important;width:100%!important;max-width:100%!important;margin:10px 0 0!important;
+  }
+}
+@media(max-width:480px){
+  #marketSection .market-timer-color-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #marketSection .market-timer-range-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #marketSection .market-timer-options{grid-template-columns:minmax(0,1fr)!important}
+  #marketSection .market-timer-style-head{align-items:flex-start!important}
+  .market-prizes{grid-template-columns:minmax(0,1fr)!important}
+  .market-window-head{gap:8px!important}
+  .market-close{flex:0 0 38px!important;width:38px!important;height:38px!important}
+  .modal{padding:16px 12px!important}
+  .modal-actions{display:flex!important;flex-wrap:wrap!important}
+  .modal-actions>button{flex:1 1 130px!important}
+  .task-window-head{gap:8px!important;align-items:flex-start!important}
+  .task-window-head h2{font-size:clamp(23px,7vw,30px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #marketSection .market-opening-status.timer-animation-pulse,
+  #marketSection .market-opening-status.timer-animation-float{animation:none!important}
+}
 </style>
 
 </body>
