@@ -2820,6 +2820,10 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
       <div class="market-kicker">✦ Особенная часть праздника ✦</div>
       <h2 id="marketTitle">Праздничная ярмарка</h2>
       <p id="marketSectionDescriptionText">Загляни в праздничную ярмарку и познакомься с наградами новогоднего события.</p>
+      <section class="market-extra-content" id="marketExtraContent" hidden aria-label="Дополнительная информация о ярмарке">
+        <div class="market-extra-public-text" id="marketExtraPublicText"></div>
+        <img class="market-extra-public-image" id="marketExtraPublicImage" alt="Иллюстрация праздничной ярмарки" hidden>
+      </section>
     </div>
     <div class="market-art-column">
     <div class="market-fair-scene" aria-label="Праздничная ярмарка с ёлкой, ларьками и подарками">
@@ -2956,11 +2960,90 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
       </section>
       <label><input type="checkbox" id="marketTextGlow"> Подсветка текста блока</label>
       <label>Описание блока для посетителей<input type="text" id="marketSectionDescription" maxlength="240" placeholder="Текст под заголовком ярмарки"></label>
+      <section class="market-extra-editor" aria-labelledby="marketExtraEditorTitle">
+        <div class="market-extra-editor-heading">
+          <div>
+            <strong id="marketExtraEditorTitle">Дополнительный текст и изображение ярмарки</strong>
+            <p>Этот материал появится под названием «Праздничная ярмарка» и будет виден всем посетителям.</p>
+          </div>
+          <button type="button" class="market-editor-button secondary" id="clearMarketExtraText">Очистить текст</button>
+        </div>
+        <div class="market-extra-toolbar" role="toolbar" aria-label="Форматирование дополнительного текста">
+          <button type="button" data-extra-command="bold" title="Жирный"><b>B</b></button>
+          <button type="button" data-extra-command="italic" title="Курсив"><i>I</i></button>
+          <button type="button" data-extra-command="underline" title="Подчёркнутый"><u>U</u></button>
+          <button type="button" data-extra-command="insertUnorderedList" title="Маркированный список">• Список</button>
+          <button type="button" data-extra-command="justifyLeft" title="По левому краю">⇤</button>
+          <button type="button" data-extra-command="justifyCenter" title="По центру">☷</button>
+          <button type="button" data-extra-command="justifyRight" title="По правому краю">⇥</button>
+          <select id="marketExtraSelectionFont" title="Шрифт выделенного текста">
+            <option value="Arial">Arial</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Trebuchet MS">Trebuchet MS</option>
+            <option value="Verdana">Verdana</option>
+            <option value="system-ui">Системный</option>
+          </select>
+          <select id="marketExtraSelectionSize" title="Размер выделенного текста">
+            <option value="13">13 px</option><option value="15" selected>15 px</option>
+            <option value="17">17 px</option><option value="20">20 px</option><option value="24">24 px</option>
+          </select>
+          <label class="market-extra-color-tool" title="Цвет выделенного текста">Цвет <input type="color" id="marketExtraSelectionColor" value="#eaf6ff"></label>
+          <label class="market-extra-color-tool" title="Цвет фона выделенного текста">Маркер <input type="color" id="marketExtraSelectionHighlight" value="#245d78"></label>
+        </div>
+        <div class="market-extra-editor-area" id="marketExtraTextEditor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Напиши, какие награды, активности и сюрпризы ждут посетителей ярмарки…"></div>
+        <div class="market-extra-base-style">
+          <strong>Общее оформление текстового блока</strong>
+          <div class="market-extra-base-grid">
+            <label>Основной шрифт
+              <select id="marketExtraBaseFont"><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Verdana">Verdana</option><option value="system-ui">Системный</option></select>
+            </label>
+            <label>Размер текста
+              <select id="marketExtraBaseSize"><option value="14">14 px</option><option value="15">15 px</option><option value="16" selected>16 px</option><option value="18">18 px</option><option value="20">20 px</option><option value="22">22 px</option><option value="24">24 px</option></select>
+            </label>
+            <label>Основной цвет <input type="color" id="marketExtraBaseColor" value="#b8ccda"></label>
+            <label>Выравнивание
+              <select id="marketExtraBaseAlign"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option><option value="justify">По ширине</option></select>
+            </label>
+            <label>Межстрочный интервал
+              <select id="marketExtraLineHeight"><option value="1.25">Компактный</option><option value="1.45" selected>Обычный</option><option value="1.7">Свободный</option><option value="1.9">Широкий</option></select>
+            </label>
+            <label class="market-extra-check"><input type="checkbox" id="marketExtraTextGlow"> Свечение текста</label>
+            <label>Цвет свечения <input type="color" id="marketExtraGlowColor" value="#83dfff"></label>
+            <label>Сила свечения <input type="range" id="marketExtraGlowStrength" min="0" max="28" step="1" value="10"></label>
+            <label class="market-extra-check"><input type="checkbox" id="marketExtraPanelEnabled"> Подложка под текстом</label>
+            <label>Цвет подложки <input type="color" id="marketExtraPanelColor" value="#09253a"></label>
+            <label>Прозрачность подложки <input type="range" id="marketExtraPanelOpacity" min="10" max="95" step="5" value="35"></label>
+          </div>
+        </div>
+        <div class="market-extra-image-editor">
+          <div class="market-extra-editor-heading">
+            <div><strong>Изображение под дополнительным текстом</strong><p>Загрузи JPG, PNG или WebP. Перед публикацией можно выбрать любую нужную область фотографии.</p></div>
+          </div>
+          <input type="file" id="marketExtraImageFile" accept="image/jpeg,image/png,image/webp" hidden>
+          <div class="market-extra-image-actions">
+            <button type="button" class="market-editor-button" id="chooseMarketExtraImage">Загрузить / изменить картинку</button>
+            <button type="button" class="market-editor-button secondary" id="removeMarketExtraImage">Убрать картинку</button>
+          </div>
+          <div class="market-extra-image-preview-wrap"><img id="marketExtraImageEditorPreview" alt="Предпросмотр дополнительной картинки" hidden><span id="marketExtraImageEmpty">Картинка пока не добавлена</span></div>
+          <div class="market-extra-image-style-grid">
+            <label>Ширина изображения <output id="marketExtraImageWidthValue">100%</output><input type="range" id="marketExtraImageWidth" min="25" max="100" step="5" value="100"></label>
+            <label>Скругление углов <output id="marketExtraImageRadiusValue">16 px</output><input type="range" id="marketExtraImageRadius" min="0" max="32" step="2" value="16"></label>
+            <label>Расположение
+              <select id="marketExtraImageAlign"><option value="left">Слева</option><option value="center" selected>По центру</option><option value="right">Справа</option></select>
+            </label>
+            <label>Порядок блока
+              <select id="marketExtraImagePosition"><option value="after" selected>После текста</option><option value="before">Перед текстом</option></select>
+            </label>
+            <label class="market-extra-check"><input type="checkbox" id="marketExtraImageShadow" checked> Мягкая тень</label>
+          </div>
+        </div>
+      </section>
       <strong>Отдельное оформление ёлки ярмарки</strong>
       <p class="market-editor-hint">Для каждого шара можно загрузить картинку, выбрать область кадрирования или вернуть исходное оформление.</p>
       <div class="market-tree-edit-grid"><div class="market-bauble-editor" data-slot="1"><strong>Шар 1</strong><img id="marketBaublePreview1" alt="Предпросмотр шара 1" hidden><input type="file" accept="image/png,image/jpeg,image/webp" id="marketBaubleFile1" hidden><button type="button" class="market-editor-button" data-pick="1">Выбрать картинку</button><button type="button" class="market-editor-button secondary" data-reset="1">Сбросить оформление</button></div><div class="market-bauble-editor" data-slot="2"><strong>Шар 2</strong><img id="marketBaublePreview2" alt="Предпросмотр шара 2" hidden><input type="file" accept="image/png,image/jpeg,image/webp" id="marketBaubleFile2" hidden><button type="button" class="market-editor-button" data-pick="2">Выбрать картинку</button><button type="button" class="market-editor-button secondary" data-reset="2">Сбросить оформление</button></div><div class="market-bauble-editor" data-slot="3"><strong>Шар 3</strong><img id="marketBaublePreview3" alt="Предпросмотр шара 3" hidden><input type="file" accept="image/png,image/jpeg,image/webp" id="marketBaubleFile3" hidden><button type="button" class="market-editor-button" data-pick="3">Выбрать картинку</button><button type="button" class="market-editor-button secondary" data-reset="3">Сбросить оформление</button></div><div class="market-bauble-editor" data-slot="4"><strong>Шар 4</strong><img id="marketBaublePreview4" alt="Предпросмотр шара 4" hidden><input type="file" accept="image/png,image/jpeg,image/webp" id="marketBaubleFile4" hidden><button type="button" class="market-editor-button" data-pick="4">Выбрать картинку</button><button type="button" class="market-editor-button secondary" data-reset="4">Сбросить оформление</button></div><div class="market-bauble-editor" data-slot="5"><strong>Шар 5</strong><img id="marketBaublePreview5" alt="Предпросмотр шара 5" hidden><input type="file" accept="image/png,image/jpeg,image/webp" id="marketBaubleFile5" hidden><button type="button" class="market-editor-button" data-pick="5">Выбрать картинку</button><button type="button" class="market-editor-button secondary" data-reset="5">Сбросить оформление</button></div><div class="market-bauble-editor" data-slot="6"><strong>Шар 6</strong><img id="marketBaublePreview6" alt="Предпросмотр шара 6" hidden><input type="file" accept="image/png,image/jpeg,image/webp" id="marketBaubleFile6" hidden><button type="button" class="market-editor-button" data-pick="6">Выбрать картинку</button><button type="button" class="market-editor-button secondary" data-reset="6">Сбросить оформление</button></div></div>
       <div class="market-glow-picker"><strong>Цвет свечения шаров</strong><div class="market-color-swatches"><button type="button" class="market-color-swatch" data-glow="#9deaff" style="--swatch:#9deaff" title="Голубой" aria-label="Голубой (#9deaff)"></button><button type="button" class="market-color-swatch" data-glow="#b9a7ff" style="--swatch:#b9a7ff" title="Лавандовый" aria-label="Лавандовый (#b9a7ff)"></button><button type="button" class="market-color-swatch" data-glow="#ffd98e" style="--swatch:#ffd98e" title="Золотой" aria-label="Золотой (#ffd98e)"></button><button type="button" class="market-color-swatch" data-glow="#ffb4cf" style="--swatch:#ffb4cf" title="Розовый" aria-label="Розовый (#ffb4cf)"></button><button type="button" class="market-color-swatch" data-glow="#b9f0c8" style="--swatch:#b9f0c8" title="Мятный" aria-label="Мятный (#b9f0c8)"></button><button type="button" class="market-color-swatch" data-glow="#ffffff" style="--swatch:#ffffff" title="Белый" aria-label="Белый (#ffffff)"></button></div><span id="marketGlowColorLabel">Голубое сияние</span></div>
       <div class="market-crop-backdrop" id="marketBaubleCropModal" hidden><div class="market-crop-window"><h3>Выбрать область фотографии</h3><p>Выдели нужную область изображения, затем нажми «Обрезать».</p><div class="market-crop-image-wrap"><img id="marketBaubleCropImage" alt="Кадрирование изображения"></div><div class="market-crop-actions"><button type="button" class="market-editor-button secondary" id="cancelMarketCrop">Отмена</button><button type="button" class="market-editor-button" id="applyMarketCrop">Обрезать фотографию</button></div></div></div>
+      <div class="market-extra-crop-backdrop" id="marketExtraCropModal" hidden><div class="market-extra-crop-window"><h3>Выбрать область фотографии</h3><p>Передвигай и изменяй рамку, чтобы выбрать фрагмент, который появится в блоке ярмарки.</p><div class="market-extra-crop-image-wrap"><img id="marketExtraCropImage" alt="Выбор области дополнительной картинки"></div><div class="market-extra-crop-actions"><button type="button" class="market-editor-button secondary" id="cancelMarketExtraCrop">Отмена</button><button type="button" class="market-editor-button" id="applyMarketExtraCrop">Обрезать фотографию</button></div></div></div>
       <button type="button" id="saveMarketOpeningSettings" class="market-save-settings">Сохранить настройки</button>
       <span id="marketOpeningNote" aria-live="polite"></span>
     </div>
@@ -7411,6 +7494,251 @@ body.task-modal-open{overflow:hidden}
   #marketSection .market-opening-status.timer-animation-pulse,
   #marketSection .market-opening-status.timer-animation-float{animation:none!important}
 }
+</style>
+
+<script id="zgot-market-extra-content-editor">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const db=()=>window.supabaseClient||(typeof supabaseClient!=='undefined'?supabaseClient:null);
+ const admin=()=>Boolean(window.isAdmin||(typeof isAdmin!=='undefined'&&isAdmin));
+ const table='site_market_settings',bucket='greeting-contest-images';
+ const editor=$('marketExtraTextEditor'),publicWrap=$('marketExtraContent'),publicText=$('marketExtraPublicText'),publicImage=$('marketExtraPublicImage');
+ if(!editor||!publicWrap||!publicText||!publicImage)return;
+ let extraHtml='',imageUrl='',imagePath='',cropper=null,cropperPromise=null,pendingObjectUrl='';
+ let savedRange=null;
+ const defaultTextStyle={fontFamily:'Arial',fontSize:16,color:'#b8ccda',align:'left',lineHeight:1.45,glow:false,glowColor:'#83dfff',glowStrength:10,panelEnabled:false,panelColor:'#09253a',panelOpacity:35};
+ const defaultImageStyle={width:100,radius:16,align:'center',position:'after',shadow:true};
+ let textStyle={...defaultTextStyle},imageStyle={...defaultImageStyle};
+ const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number(v)||min));
+ const validColor=(v,f)=>/^#[0-9a-f]{6}$/i.test(String(v||''))?String(v):f;
+ const safeFonts=['Arial','Georgia','Trebuchet MS','Verdana','system-ui'];
+ function normalizeTextStyle(v={}){const s={...defaultTextStyle,...(v&&typeof v==='object'?v:{})};return{
+   fontFamily:safeFonts.includes(s.fontFamily)?s.fontFamily:'Arial',fontSize:clamp(s.fontSize,14,24),color:validColor(s.color,defaultTextStyle.color),
+   align:['left','center','right','justify'].includes(s.align)?s.align:'left',lineHeight:[1.25,1.45,1.7,1.9].includes(Number(s.lineHeight))?Number(s.lineHeight):1.45,
+   glow:!!s.glow,glowColor:validColor(s.glowColor,defaultTextStyle.glowColor),glowStrength:clamp(s.glowStrength,0,28),
+   panelEnabled:!!s.panelEnabled,panelColor:validColor(s.panelColor,defaultTextStyle.panelColor),panelOpacity:clamp(s.panelOpacity,10,95)
+ };}
+ function normalizeImageStyle(v={}){const s={...defaultImageStyle,...(v&&typeof v==='object'?v:{})};return{
+   width:clamp(s.width,25,100),radius:clamp(s.radius,0,32),align:['left','center','right'].includes(s.align)?s.align:'center',
+   position:s.position==='before'?'before':'after',shadow:s.shadow!==false
+ };}
+ function sanitizeRichHtml(source){
+   const parser=new DOMParser(),doc=parser.parseFromString(String(source||''),'text/html');
+   const allowed=new Set(['P','DIV','BR','STRONG','B','EM','I','U','UL','OL','LI','SPAN','H2','H3','BLOCKQUOTE']);
+   const safeColor=v=>/^(#[0-9a-f]{3,8}|rgba?\([0-9,.%\s]+\)|hsla?\([0-9,.%\s]+\)|[a-z]{3,20})$/i.test(v.trim());
+   const safeStyle=(el)=>{
+     const out=[];const st=el.style;
+     if(st.color&&safeColor(st.color))out.push(`color:${st.color}`);
+     if(st.backgroundColor&&safeColor(st.backgroundColor))out.push(`background-color:${st.backgroundColor}`);
+     if(st.fontFamily&&/^[a-zA-Z0-9 ,\-'"]{1,60}$/.test(st.fontFamily))out.push(`font-family:${st.fontFamily}`);
+     if(st.fontSize&&/^\d{1,2}(px|pt|em|rem|%)$/.test(st.fontSize))out.push(`font-size:${st.fontSize}`);
+     if(['normal','bold','600','700','800','900'].includes(st.fontWeight))out.push(`font-weight:${st.fontWeight}`);
+     if(['normal','italic'].includes(st.fontStyle))out.push(`font-style:${st.fontStyle}`);
+     if(['none','underline','line-through'].includes(st.textDecoration))out.push(`text-decoration:${st.textDecoration}`);
+     if(['left','center','right','justify'].includes(st.textAlign))out.push(`text-align:${st.textAlign}`);
+     if(st.textShadow&&/^[-\d.]+px\s+[-\d.]+px\s+[-\d.]+px\s+(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i.test(st.textShadow))out.push(`text-shadow:${st.textShadow}`);
+     return out.join(';');
+   };
+   function cleanNode(node){
+     if(node.nodeType===Node.TEXT_NODE)return document.createTextNode(node.nodeValue||'');
+     if(node.nodeType!==Node.ELEMENT_NODE)return document.createDocumentFragment();
+     const tag=node.tagName;
+     if(!allowed.has(tag)){const frag=document.createDocumentFragment();[...node.childNodes].forEach(ch=>frag.append(cleanNode(ch)));return frag;}
+     const el=document.createElement(tag.toLowerCase()),style=safeStyle(node);
+     if(style)el.setAttribute('style',style);
+     [...node.childNodes].forEach(ch=>el.append(cleanNode(ch)));
+     return el;
+   }
+   const frag=document.createDocumentFragment();[...doc.body.childNodes].forEach(n=>frag.append(cleanNode(n)));
+   const holder=document.createElement('div');holder.append(frag);return holder.innerHTML.trim();
+ }
+ function applyTextStyle(){
+   const s=normalizeTextStyle(textStyle);
+   publicText.style.fontFamily=s.fontFamily;publicText.style.fontSize=s.fontSize+'px';publicText.style.color=s.color;
+   publicText.style.textAlign=s.align;publicText.style.lineHeight=String(s.lineHeight);
+   publicText.style.textShadow=s.glow&&s.glowStrength?`0 0 ${s.glowStrength}px ${s.glowColor}`:'none';
+   publicText.style.background=s.panelEnabled?`rgba(${parseInt(s.panelColor.slice(1,3),16)},${parseInt(s.panelColor.slice(3,5),16)},${parseInt(s.panelColor.slice(5,7),16)},${s.panelOpacity/100})`:'transparent';
+   editor.style.fontFamily=s.fontFamily;editor.style.fontSize=s.fontSize+'px';editor.style.color=s.color;
+   editor.style.textAlign=s.align;editor.style.lineHeight=String(s.lineHeight);
+   editor.style.textShadow=s.glow&&s.glowStrength?`0 0 ${s.glowStrength}px ${s.glowColor}`:'none';
+   editor.classList.toggle('has-panel',s.panelEnabled);editor.style.background=s.panelEnabled?`rgba(${parseInt(s.panelColor.slice(1,3),16)},${parseInt(s.panelColor.slice(3,5),16)},${parseInt(s.panelColor.slice(5,7),16)},${s.panelOpacity/100})`:'#0a2235';
+   publicText.classList.toggle('has-panel',s.panelEnabled);
+ }
+ function applyImageStyle(){
+   const s=normalizeImageStyle(imageStyle);publicImage.style.width=s.width+'%';publicImage.style.borderRadius=s.radius+'px';
+   publicImage.style.marginLeft=s.align==='left'?'0':s.align==='right'?'auto':'auto';
+   publicImage.style.marginRight=s.align==='right'?'0':s.align==='left'?'auto':'auto';
+   publicImage.style.boxShadow=s.shadow?'0 12px 30px rgba(0,0,0,.26)':'none';
+   const before=s.position==='before';
+   if(before)publicWrap.insertBefore(publicImage,publicText);else publicWrap.append(publicImage);
+ }
+ function renderPublic(){
+   const clean=sanitizeRichHtml(extraHtml);
+   publicText.innerHTML=clean;
+   const hasText=!!clean.replace(/<[^>]*>/g,'').trim();
+   publicImage.hidden=!imageUrl;publicImage.src=imageUrl||'';
+   publicWrap.hidden=!(hasText||imageUrl);
+   applyTextStyle();applyImageStyle();
+ }
+ function rememberSelection(){
+   const sel=window.getSelection();if(!sel||!sel.rangeCount)return;
+   const range=sel.getRangeAt(0);if(editor.contains(range.commonAncestorContainer))savedRange=range.cloneRange();
+ }
+ function restoreSelection(){
+   if(!savedRange)return;
+   const sel=window.getSelection();sel.removeAllRanges();sel.addRange(savedRange);
+ }
+ ['keyup','mouseup','touchend','input'].forEach(ev=>editor.addEventListener(ev,rememberSelection));
+ document.addEventListener('selectionchange',rememberSelection);
+ function exec(cmd,value=null){editor.focus();restoreSelection();document.execCommand('styleWithCSS',false,true);document.execCommand(cmd,false,value);rememberSelection();}
+ function applySelectionStyle(property,value){
+   editor.focus();restoreSelection();const sel=window.getSelection();
+   if(!sel||!sel.rangeCount||sel.getRangeAt(0).collapsed)return;
+   const range=sel.getRangeAt(0),span=document.createElement('span');span.style[property]=value;
+   try{range.surroundContents(span);}catch(_){span.appendChild(range.extractContents());range.insertNode(span);}
+   const next=document.createRange();next.selectNodeContents(span);sel.removeAllRanges();sel.addRange(next);savedRange=next.cloneRange();
+ }
+ document.querySelectorAll('[data-extra-command]').forEach(btn=>{
+   btn.addEventListener('mousedown',e=>e.preventDefault());
+   btn.addEventListener('click',()=>exec(btn.dataset.extraCommand));
+ });
+ $('marketExtraSelectionFont').addEventListener('change',e=>applySelectionStyle('fontFamily',e.target.value));
+ $('marketExtraSelectionSize').addEventListener('change',e=>applySelectionStyle('fontSize',e.target.value+'px')); 
+ $('marketExtraSelectionColor').addEventListener('input',e=>exec('foreColor',e.target.value));
+ $('marketExtraSelectionHighlight').addEventListener('input',e=>exec('hiliteColor',e.target.value));
+ $('clearMarketExtraText').addEventListener('click',()=>{if(!admin())return;editor.innerHTML='';extraHtml='';});
+ function fillStyleControls(){const s=normalizeTextStyle(textStyle),im=normalizeImageStyle(imageStyle);
+   $('marketExtraBaseFont').value=s.fontFamily;$('marketExtraBaseSize').value=String(s.fontSize);$('marketExtraBaseColor').value=s.color;
+   $('marketExtraBaseAlign').value=s.align;$('marketExtraLineHeight').value=String(s.lineHeight);$('marketExtraTextGlow').checked=s.glow;
+   $('marketExtraGlowColor').value=s.glowColor;$('marketExtraGlowStrength').value=s.glowStrength;
+   $('marketExtraPanelEnabled').checked=s.panelEnabled;$('marketExtraPanelColor').value=s.panelColor;$('marketExtraPanelOpacity').value=s.panelOpacity;
+   $('marketExtraImageWidth').value=im.width;$('marketExtraImageRadius').value=im.radius;$('marketExtraImageAlign').value=im.align;$('marketExtraImagePosition').value=im.position;$('marketExtraImageShadow').checked=im.shadow;
+   updateImageLabels();applyTextStyle();
+ }
+ function readTextStyle(){return normalizeTextStyle({fontFamily:$('marketExtraBaseFont').value,fontSize:$('marketExtraBaseSize').value,color:$('marketExtraBaseColor').value,
+   align:$('marketExtraBaseAlign').value,lineHeight:$('marketExtraLineHeight').value,glow:$('marketExtraTextGlow').checked,glowColor:$('marketExtraGlowColor').value,
+   glowStrength:$('marketExtraGlowStrength').value,panelEnabled:$('marketExtraPanelEnabled').checked,panelColor:$('marketExtraPanelColor').value,panelOpacity:$('marketExtraPanelOpacity').value});}
+ function readImageStyle(){return normalizeImageStyle({width:$('marketExtraImageWidth').value,radius:$('marketExtraImageRadius').value,align:$('marketExtraImageAlign').value,position:$('marketExtraImagePosition').value,shadow:$('marketExtraImageShadow').checked});}
+ function updateImageLabels(){$('marketExtraImageWidthValue').textContent=$('marketExtraImageWidth').value+'%';$('marketExtraImageRadiusValue').textContent=$('marketExtraImageRadius').value+' px';}
+ function previewEditorImage(){const im=$('marketExtraImageEditorPreview'),empty=$('marketExtraImageEmpty');im.hidden=!imageUrl;im.src=imageUrl||'';empty.hidden=!!imageUrl;im.style.width=$('marketExtraImageWidth').value+'%';im.style.borderRadius=$('marketExtraImageRadius').value+'px';im.style.boxShadow=$('marketExtraImageShadow').checked?'0 8px 20px rgba(0,0,0,.28)':'none';}
+ ['marketExtraBaseFont','marketExtraBaseSize','marketExtraBaseColor','marketExtraBaseAlign','marketExtraLineHeight','marketExtraTextGlow','marketExtraGlowColor','marketExtraGlowStrength','marketExtraPanelEnabled','marketExtraPanelColor','marketExtraPanelOpacity'].forEach(id=>$(id).addEventListener('input',()=>{textStyle=readTextStyle();applyTextStyle();}));
+ ['marketExtraImageWidth','marketExtraImageRadius','marketExtraImageAlign','marketExtraImagePosition','marketExtraImageShadow'].forEach(id=>$(id).addEventListener('input',()=>{imageStyle=readImageStyle();updateImageLabels();previewEditorImage();}));
+ async function ensureCropper(){
+   if(window.Cropper)return;
+   if(!cropperPromise)cropperPromise=new Promise((resolve,reject)=>{
+     if(!document.querySelector('link[data-market-extra-crop-css]')){const link=document.createElement('link');link.rel='stylesheet';link.href='https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css';link.dataset.marketExtraCropCss='1';document.head.appendChild(link);}
+     const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Не удалось загрузить инструмент кадрирования.'));document.head.appendChild(script);
+   });
+   await cropperPromise;
+ }
+ $('chooseMarketExtraImage').addEventListener('click',()=>{if(admin())$('marketExtraImageFile').click();});
+ $('marketExtraImageFile').addEventListener('change',async e=>{
+   const file=e.target.files?.[0];e.target.value='';if(!file)return;
+   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024){$('marketOpeningNote').textContent='Поддерживаются JPG, PNG или WebP размером до 10 МБ.';return;}
+   try{
+     await ensureCropper();if(pendingObjectUrl)URL.revokeObjectURL(pendingObjectUrl);pendingObjectUrl=URL.createObjectURL(file);
+     const modal=$('marketExtraCropModal'),img=$('marketExtraCropImage');modal.hidden=false;
+     img.onload=()=>{if(cropper)cropper.destroy();cropper=new Cropper(img,{viewMode:1,dragMode:'move',aspectRatio:NaN,autoCropArea:.85,background:false,responsive:true,movable:true,zoomable:true,rotatable:false,scalable:false,viewMode:1});};
+     img.src=pendingObjectUrl;
+   }catch(err){$('marketOpeningNote').textContent='Не удалось открыть кадрирование: '+err.message;}
+ });
+ $('cancelMarketExtraCrop').addEventListener('click',()=>{if(cropper){cropper.destroy();cropper=null;} $('marketExtraCropModal').hidden=true;if(pendingObjectUrl){URL.revokeObjectURL(pendingObjectUrl);pendingObjectUrl='';}});
+ $('applyMarketExtraCrop').addEventListener('click',async()=>{
+   if(!cropper||!admin()||!db())return;
+   const canvas=cropper.getCroppedCanvas({maxWidth:2400,maxHeight:2400,imageSmoothingQuality:'high'});
+   if(!canvas){$('marketOpeningNote').textContent='Не удалось обрезать изображение.';return;}
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));if(!blob)return;
+   const client=db(),path=`market-fair-extra/${Date.now()}-${Math.random().toString(36).slice(2,9)}.jpg`;
+   $('marketOpeningNote').textContent='Загружаем изображение…';
+   const {error}=await client.storage.from(bucket).upload(path,blob,{cacheControl:'3600',upsert:false,contentType:'image/jpeg'});
+   if(error){$('marketOpeningNote').textContent='Ошибка загрузки: '+error.message;return;}
+   imagePath=path;imageUrl=client.storage.from(bucket).getPublicUrl(path).data?.publicUrl||'';
+   cropper.destroy();cropper=null;$('marketExtraCropModal').hidden=true;if(pendingObjectUrl){URL.revokeObjectURL(pendingObjectUrl);pendingObjectUrl='';}
+   previewEditorImage();$('marketOpeningNote').textContent='Картинка загружена и обрезана. Нажми «Сохранить настройки», чтобы опубликовать её.';
+ });
+ $('removeMarketExtraImage').addEventListener('click',()=>{if(!admin())return;imageUrl='';imagePath='';previewEditorImage();$('marketOpeningNote').textContent='Картинка будет удалена после сохранения настроек.';});
+ async function load(){
+   const client=db();if(!client)return;
+   const {data,error}=await client.from(table).select('fair_extra_html,fair_extra_image_url,fair_extra_text_style,fair_extra_image_style').eq('id',true).maybeSingle();
+   if(error){console.warn('Дополнительный блок ярмарки: '+error.message);if(admin())$('marketOpeningNote').textContent='Для нового редактора сначала выполни SQL-миграцию market-extra-content-migration.sql.';return;}
+   if(data){extraHtml=data.fair_extra_html||'';imageUrl=data.fair_extra_image_url||'';textStyle=normalizeTextStyle(data.fair_extra_text_style||{});imageStyle=normalizeImageStyle(data.fair_extra_image_style||{});}
+   renderPublic();if(admin()){editor.innerHTML=sanitizeRichHtml(extraHtml);fillStyleControls();previewEditorImage();}
+ }
+ async function save(){
+   if(!admin()||!db())return;
+   extraHtml=sanitizeRichHtml(editor.innerHTML);textStyle=readTextStyle();imageStyle=readImageStyle();
+   $('marketOpeningNote').textContent='Сохраняем дополнительный текст и изображение…';
+   const payload={id:true,fair_extra_html:extraHtml,fair_extra_image_url:imageUrl,fair_extra_text_style:textStyle,fair_extra_image_style:imageStyle,updated_at:new Date().toISOString()};
+   const {error}=await db().from(table).upsert(payload,{onConflict:'id'});
+   if(error){$('marketOpeningNote').textContent='Ошибка сохранения дополнительного блока: '+error.message;return;}
+   renderPublic();$('marketOpeningNote').textContent='Дополнительный текст, оформление и изображение ярмарки сохранены.';
+ }
+ $('saveMarketOpeningSettings').addEventListener('click',()=>{setTimeout(save,80);});
+ window.addEventListener('zgot-auth-updated',()=>{if(admin())load();});
+ load();
+})();
+</script>
+
+<style id="market-extra-content-editor-styles">
+.market-extra-content{display:flex;flex-direction:column;gap:14px;width:min(760px,100%);margin:18px 0 0;min-width:0}
+.market-extra-public-text{min-width:0;overflow-wrap:anywhere;white-space:normal;padding:0}
+.market-extra-public-text p{margin:0 0 .7em}.market-extra-public-text p:last-child{margin-bottom:0}
+.market-extra-public-text h2,.market-extra-public-text h3{margin:.65em 0 .4em;color:#edf7ff}
+.market-extra-public-text ul,.market-extra-public-text ol{padding-left:1.4em;margin:.55em 0}
+.market-extra-public-text blockquote{margin:.65em 0;padding:8px 13px;border-left:3px solid #8bcde5;background:rgba(255,255,255,.045);border-radius:0 10px 10px 0}
+.market-extra-public-text.has-panel{padding:14px 16px;border:1px solid rgba(147,204,229,.2);border-radius:15px;box-shadow:inset 0 0 18px rgba(0,0,0,.12)}
+.market-extra-public-image{display:block;max-width:100%;height:auto;object-fit:contain;align-self:flex-start;border:1px solid rgba(163,221,243,.22)}
+.market-extra-editor{display:grid;gap:13px;padding:16px;border:1px solid rgba(145,205,231,.28);border-radius:17px;background:rgba(7,28,44,.68);min-width:0}
+.market-extra-editor-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.market-extra-editor-heading strong,.market-extra-base-style>strong{font-size:15px;color:#edf8ff}
+.market-extra-editor-heading p{margin:4px 0 0;color:#a9c2d2;font-size:12px;line-height:1.5}
+.market-extra-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px;border:1px solid rgba(145,205,231,.22);border-radius:12px;background:rgba(5,20,33,.6)}
+.market-extra-toolbar button{min-width:34px;min-height:34px;padding:5px 9px;border:1px solid rgba(139,199,226,.32);border-radius:8px;background:#1a4961;color:#eef8ff;font:700 13px Arial,sans-serif;cursor:pointer}
+.market-extra-toolbar button:hover{background:#286b87}
+.market-extra-toolbar select{max-width:150px;min-width:0;min-height:34px;padding:5px 8px;border:1px solid rgba(139,199,226,.3);border-radius:8px;background:#0a2235;color:#edf8ff;font:12px Arial,sans-serif}
+.market-extra-color-tool{display:flex;align-items:center;gap:5px;color:#c3d8e6;font-size:11px}
+.market-extra-color-tool input{width:30px;height:30px;padding:2px;border:1px solid rgba(139,199,226,.35);border-radius:7px;background:#0a2235;cursor:pointer}
+.market-extra-editor-area{min-height:155px;max-height:380px;overflow:auto;padding:14px 15px;border:1px solid rgba(139,199,226,.38);border-radius:12px;background:#0a2235;color:#eaf6ff;font:16px/1.5 Arial,sans-serif;outline:none;overflow-wrap:anywhere}
+.market-extra-editor-area:focus{border-color:#78c6e7;box-shadow:0 0 0 3px rgba(88,185,225,.12)}
+.market-extra-editor-area:empty:before{content:attr(data-placeholder);color:#7894a7;pointer-events:none}
+.market-extra-editor-area p{margin:0 0 .7em}.market-extra-editor-area p:last-child{margin-bottom:0}
+.market-extra-base-style,.market-extra-image-editor{display:grid;gap:11px;padding:13px;border:1px solid rgba(145,205,231,.2);border-radius:13px;background:rgba(14,44,65,.58)}
+.market-extra-base-grid,.market-extra-image-style-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px 13px}
+.market-extra-base-grid label,.market-extra-image-style-grid label{display:grid;gap:5px;min-width:0;color:#b9cfdd;font-size:12px;font-weight:650}
+.market-extra-base-grid input[type=color],.market-extra-image-style-grid input[type=color]{width:100%;height:38px;padding:3px;border:1px solid rgba(145,205,231,.3);border-radius:8px;background:#092235}
+.market-extra-base-grid select,.market-extra-image-style-grid select{width:100%;min-width:0;min-height:38px;padding:7px 9px;border:1px solid rgba(145,205,231,.3);border-radius:9px;background:#0a2235;color:#edf8ff;box-sizing:border-box}
+.market-extra-base-grid input[type=range],.market-extra-image-style-grid input[type=range]{width:100%;accent-color:#58b7d4}
+.market-extra-base-grid .market-extra-check,.market-extra-image-style-grid .market-extra-check{display:flex;align-items:center;gap:8px;min-height:38px}
+.market-extra-check input{width:17px;height:17px;accent-color:#4ca6c8}
+.market-extra-base-grid output,.market-extra-image-style-grid output{color:#e7c98e;font-weight:800}
+.market-extra-image-actions{display:flex;flex-wrap:wrap;gap:9px}
+.market-extra-image-preview-wrap{display:flex;align-items:center;justify-content:center;min-height:95px;max-height:280px;padding:12px;border:1px dashed rgba(145,205,231,.32);border-radius:12px;background:rgba(5,20,33,.45);overflow:hidden}
+.market-extra-image-preview-wrap img{display:block;max-width:100%;max-height:250px;height:auto;object-fit:contain}
+.market-extra-image-preview-wrap span{color:#809bad;font-size:12px}
+.market-extra-crop-backdrop[hidden]{display:none!important}
+.market-extra-crop-backdrop{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:18px;background:rgba(2,12,22,.9)}
+.market-extra-crop-window{width:min(980px,96vw);max-height:94vh;overflow:auto;padding:22px;border-radius:20px;background:#12334b;border:1px solid rgba(165,220,245,.4);color:#edf8ff;box-sizing:border-box}
+.market-extra-crop-window h3{margin:0 0 8px;font:700 24px Georgia,serif}.market-extra-crop-window p{margin:0 0 14px;color:#b6cad8;font-size:13px}
+.market-extra-crop-image-wrap{height:min(62vh,650px);min-height:220px;background:#061a29;display:grid;place-items:center;overflow:hidden}
+.market-extra-crop-image-wrap img{display:block;max-width:100%;max-height:100%}
+.market-extra-crop-image-wrap .cropper-view-box{border-radius:8px;outline:2px solid rgba(104,198,255,.98);box-shadow:0 0 0 1px rgba(3,20,35,.75)}
+.market-extra-crop-image-wrap .cropper-face{border-radius:8px;background:transparent!important}
+.market-extra-crop-image-wrap .cropper-line,.market-extra-crop-image-wrap .cropper-point{background-color:#58b9ff}
+.market-extra-crop-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:16px;flex-wrap:wrap}
+@media(max-width:700px){
+ .market-extra-content{width:100%;gap:11px;margin-top:14px}
+ .market-extra-editor{padding:12px;gap:11px}
+ .market-extra-toolbar{gap:6px;padding:7px}
+ .market-extra-toolbar button{min-height:38px}
+ .market-extra-toolbar select{flex:1 1 125px;max-width:none;min-height:38px}
+ .market-extra-base-grid,.market-extra-image-style-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .market-extra-editor-area{min-height:140px;font-size:16px}
+ .market-extra-crop-backdrop{padding:8px}
+ .market-extra-crop-window{width:100%;max-height:calc(100dvh - 16px);padding:14px 11px;border-radius:15px}
+ .market-extra-crop-image-wrap{height:min(55vh,480px);min-height:190px}
+ .market-extra-crop-actions button{flex:1 1 125px;min-height:42px}
+}
+@media(max-width:420px){.market-extra-base-grid,.market-extra-image-style-grid{grid-template-columns:minmax(0,1fr)}.market-extra-editor-heading .market-editor-button{width:100%}}
 </style>
 
 </body>
