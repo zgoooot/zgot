@@ -357,7 +357,7 @@ tbody tr:hover{background:rgba(238,226,210,.35)}
 .task-card{position:relative;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.55);padding:16px;min-height:155px;display:flex;flex-direction:column;gap:9px}
 .task-card-number{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#a58d75;font-weight:900}
 .task-card h4{font:600 15px Georgia,serif;margin:0;color:var(--ink)}
-.task-card p{font-size:11px;line-height:1.55;color:var(--muted);margin:0}
+.task-card p{font-size:11px;line-height:1.55;color:var(--muted);margin:0;white-space:pre-line}.task-verification{padding:10px 11px;border:1px solid rgba(139,199,226,.2);border-radius:11px;background:rgba(139,199,226,.07);display:grid;gap:5px}.task-verification strong{font-size:10px;letter-spacing:.04em;color:var(--ink)}.task-verification p{white-space:pre-line}
 .task-card-foot{margin-top:auto;padding-top:7px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .task-ticket{font-size:10px;font-weight:800;color:#806b56;background:#f0e5d7;padding:6px 9px;border-radius:999px}
 .task-state{font-size:9px;color:var(--muted);font-weight:700}
@@ -3855,8 +3855,21 @@ async function loadTaskContent(){
   if(error){console.warn('Не удалось загрузить тексты испытаний:',error.message);return;}
   (data||[]).forEach(row=>{
     if(TASK_CONTENT_DEFAULTS[row.orb_id]&&row.content&&typeof row.content==='object'){
-      taskContentByOrb[row.orb_id]={...TASK_CONTENT_DEFAULTS[row.orb_id],...row.content,
+      const merged={...TASK_CONTENT_DEFAULTS[row.orb_id],...row.content,
         tasks:Array.isArray(row.content.tasks)?row.content.tasks: TASK_CONTENT_DEFAULTS[row.orb_id].tasks};
+      merged.tasks=merged.tasks.map(task=>{
+        let description=String(task.description||'');
+        let verification=String(task.verification||'');
+        if(!verification){
+          const match=description.match(/(?:^|\\n)\\s*(?:📸\\s*)?Способ подтверждения\\s*:\\s*([\\s\\S]*)$/i);
+          if(match){
+            verification=match[1].trim();
+            description=description.slice(0,match.index).trim();
+          }
+        }
+        return {...task,description,verification};
+      });
+      taskContentByOrb[row.orb_id]=merged;
     }
   });
 }
@@ -3873,13 +3886,13 @@ function renderTaskPanel(orbId){
     <article class="task-card">
       <span class="task-card-number">${escapeHtml(task.number||`Испытание ${index+1}`)}</span>
       <h4>${escapeHtml(task.title||'')}</h4>
-      <p>${escapeHtml(task.description||'')}</p>
+      <p class="task-card-description">${escapeHtml(task.description||'')}</p>
+      ${task.verification?`<div class="task-verification"><strong>Способ подтверждения</strong><p>${escapeHtml(task.verification)}</p></div>`:''}
       <div class="task-card-foot">
         <a class="task-submit-btn" href="${TASK_SUBMIT_URL}" target="_blank" rel="noopener noreferrer">
           Отправить задания на проверку
           <span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         </a>
-        <span class="task-state">Скоро подробнее</span>
       </div>
     </article>`).join('');
   $('taskAdminTools').hidden=!isAdmin;
@@ -3901,7 +3914,8 @@ function renderTaskEditor(){
   out+='</div></div>';
   (content.tasks||[]).forEach((task,index)=>{
     out+=`<div class="task-editor-group"><h4>Испытание ${index+1}</h4><p class="task-editor-hint">В большое поле ниже вставьте полный текст задания: описание, условия выполнения и любые важные детали. Он заменит текст-заглушку в карточке для посетителей.</p><div class="task-editor-grid">`;
-    out+=field(`task-${index}-description`,'ТЕКСТ САМОГО ЗАДАНИЯ И УСЛОВИЯ (именно этот текст увидят участники)',task.description,true,true);
+    out+=field(`task-${index}-description`,'ТЕКСТ ЗАДАНИЯ И УСЛОВИЯ',task.description,true,true);
+    out+=field(`task-${index}-verification`,'СПОСОБ ПОДТВЕРЖДЕНИЯ (отдельно для участников)',task.verification,true,true);
     out+=field(`task-${index}-title`,'Название задания',task.title);
     out+=field(`task-${index}-number`,'Метка испытания',task.number);
     out+='</div></div>';
@@ -4043,7 +4057,6 @@ $('adminBtn').addEventListener('click',async()=>{
     if(!backdrop)return;
     backdrop.classList.add('open');
     backdrop.setAttribute('aria-hidden','false');
-    initAdminTools();
     await Promise.allSettled([loadAdminRoster(),loadAdminVisitCount(),loadExchangeTimer(true),loadAdminSupportContent()]);
     renderAdminScoreStats();
   }else if(!configured){
