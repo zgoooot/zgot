@@ -3085,7 +3085,7 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
       <div class="task-completion-reward-copy">
         <span class="task-completion-reward-kicker">НАГРАДА ЗА ПОЛНОЕ ПРОХОЖДЕНИЕ</span>
         <strong id="taskCompletionRewardName"></strong>
-        <p>Получить её можно только после выполнения всех трёх заданий этого шара.</p>
+        <p>Получить её можно только после выполнения всех заданий этого шара.</p>
       </div>
     </section>
     <div class="task-list" id="taskList"></div>
@@ -4087,15 +4087,16 @@ const TASK_ORBS=[
   {id:'new_year_magic',name:'Новогоднее волшебство'}
 ];
 const TASK_CONTENT_DEFAULTS = {
-  snow_guest:{kicker:'Праздничные испытания',title:'Шар «Снежный гость»',description:'В этом шаре предусмотрено три задания. Подробные условия и правила выполнения будут добавлены на следующем этапе.',completionReward:'',tasks:[1,2,3].map(n=>({number:`Испытание ${n}`,title:`Задание ${n}`,description:'Описание задания появится здесь. Здесь будут указаны условия выполнения и важные детали для участников.'}))},
-  gift_workshop:{kicker:'Праздничные испытания',title:'Шар «Подарочная мастерская»',description:'В этом шаре предусмотрено три задания. Подробные условия и правила выполнения будут добавлены на следующем этапе.',completionReward:'',tasks:[1,2,3].map(n=>({number:`Испытание ${n}`,title:`Задание ${n}`,description:'Описание задания появится здесь. Здесь будут указаны условия выполнения и важные детали для участников.'}))},
-  gingerbread_house:{kicker:'Праздничные испытания',title:'Шар «Пряничный домик»',description:'В этом шаре предусмотрено три задания. Подробные условия и правила выполнения будут добавлены на следующем этапе.',completionReward:'',tasks:[1,2,3].map(n=>({number:`Испытание ${n}`,title:`Задание ${n}`,description:'Описание задания появится здесь. Здесь будут указаны условия выполнения и важные детали для участников.'}))},
-  ice_castle:{kicker:'Праздничные испытания',title:'Шар «Ледяной замок»',description:'В этом шаре предусмотрено три задания. Подробные условия и правила выполнения будут добавлены на следующем этапе.',completionReward:'',tasks:[1,2,3].map(n=>({number:`Испытание ${n}`,title:`Задание ${n}`,description:'Описание задания появится здесь. Здесь будут указаны условия выполнения и важные детали для участников.'}))},
-  new_year_magic:{kicker:'Праздничные испытания',title:'Шар «Новогоднее волшебство»',description:'В этом шаре предусмотрено три задания. Подробные условия и правила выполнения будут добавлены на следующем этапе.',completionReward:'',tasks:[1,2,3].map(n=>({number:`Испытание ${n}`,title:`Задание ${n}`,description:'Описание задания появится здесь. Здесь будут указаны условия выполнения и важные детали для участников.'}))}
+  snow_guest:{kicker:'Праздничные испытания',title:'Шар «Снежный гость»',description:'Здесь собраны задания этого шара. Выполняй их, чтобы заработать ярмарочные билеты.',completionReward:'',tasks:[1,2,3].map(n=>({number:`Испытание ${n}`,title:`Задание ${n}`,description:'Описание задания появится здесь. Здесь будут указаны условия выполнения и важные детали для участников.'}))},
+  gift_workshop:{kicker:'Праздничные испытания',title:'Шар «Подарочная мастерская»',description:'Здесь собраны задания этого шара. Выполняй их, чтобы заработать ярмарочные билеты.',completionReward:'',tasks:[1,2,3].map(n=>({number:`Испытание ${n}`,title:`Задание ${n}`,description:'Описание задания появится здесь. Здесь будут указаны условия выполнения и важные детали для участников.'}))},
+  gingerbread_house:{kicker:'Праздничные испытания',title:'Шар «Пряничный домик»',description:'Здесь собраны задания этого шара. Выполняй их, чтобы заработать ярмарочные билеты.',completionReward:'',tasks:[1,2,3].map(n=>({number:`Испытание ${n}`,title:`Задание ${n}`,description:'Описание задания появится здесь. Здесь будут указаны условия выполнения и важные детали для участников.'}))},
+  ice_castle:{kicker:'Праздничные испытания',title:'Шар «Ледяной замок»',description:'Здесь собраны задания этого шара. Выполняй их, чтобы заработать ярмарочные билеты.',completionReward:'',tasks:[1,2,3].map(n=>({number:`Испытание ${n}`,title:`Задание ${n}`,description:'Описание задания появится здесь. Здесь будут указаны условия выполнения и важные детали для участников.'}))},
+  new_year_magic:{kicker:'Праздничные испытания',title:'Шар «Новогоднее волшебство»',description:'Здесь собраны задания этого шара. Выполняй их, чтобы заработать ярмарочные билеты.',completionReward:'',tasks:[1,2,3].map(n=>({number:`Испытание ${n}`,title:`Задание ${n}`,description:'Описание задания появится здесь. Здесь будут указаны условия выполнения и важные детали для участников.'}))}
 };
 const TASK_SUBMIT_URL='https://vk.com/im?sel=-91120784';
 let taskContentByOrb=JSON.parse(JSON.stringify(TASK_CONTENT_DEFAULTS));
 let activeTaskOrbId=null;
+let taskEditorDraft=null;
 function taskContentFor(orbId){return taskContentByOrb[orbId]||TASK_CONTENT_DEFAULTS[orbId];}
 async function loadTaskContent(){
   if(!supabaseClient)return;
@@ -4153,7 +4154,8 @@ function renderTaskPanel(orbId){
   $('taskEditorStatus').textContent='';
 }
 function renderTaskEditor(){
-  const content=taskContentFor(activeTaskOrbId);
+  const content=taskEditorDraft||JSON.parse(JSON.stringify(taskContentFor(activeTaskOrbId)));
+  taskEditorDraft=content;
   const field=(key,label,value,full=false,textarea=false)=>`
     <div class="task-editor-field ${full?'full':''}">
       <label for="task-edit-${key}">${label}</label>
@@ -4164,30 +4166,59 @@ function renderTaskEditor(){
   out+=field('title','Название окна',content.title);
   out+=field('description','Описание под заголовком',content.description,true,true);
   out+='</div></div>';
-  out+='<div class="task-editor-group task-editor-reward-group"><h4>Награда за прохождение шара</h4><p class="task-editor-hint">Укажи название награды, которую участник получит только после выполнения всех трёх заданий этого шара. Название увидят все посетители в окне шара.</p><div class="task-editor-grid">';
+  out+='<div class="task-editor-group task-editor-reward-group"><h4>Награда за прохождение шара</h4><p class="task-editor-hint">Укажи название награды, которую участник получит только после выполнения всех заданий этого шара. Название увидят все посетители в окне шара.</p><div class="task-editor-grid">';
   out+=field('completionReward','НАЗВАНИЕ НАГРАДЫ ЗА ВСЕ ТРИ ЗАДАНИЯ',content.completionReward||'',true,false);
   out+='</div></div>';
   (content.tasks||[]).forEach((task,index)=>{
-    out+=`<div class="task-editor-group"><h4>Испытание ${index+1}</h4><p class="task-editor-hint">Вставьте сюда полный текст задания: описание, условия и способ подтверждения. Все важные детали можно разместить в одном поле — абзацы и переносы строк сохранятся.</p><div class="task-editor-grid">`;
+    out+=`<div class="task-editor-group task-editor-item"><div class="task-editor-item-head"><h4>Испытание ${index+1}</h4><button type="button" class="task-admin-remove-btn" data-remove-task="${index}">Удалить задание</button></div><p class="task-editor-hint">Вставьте сюда полный текст задания: описание, условия и способ подтверждения. Все важные детали можно разместить в одном поле — абзацы и переносы строк сохранятся.</p><div class="task-editor-grid">`;
     out+=field(`task-${index}-description`,'ПОЛНЫЙ ТЕКСТ ЗАДАНИЯ И УСЛОВИЯ',task.description,true,true);
     out+=field(`task-${index}-title`,'Название задания',task.title);
-    out+=field(`task-${index}-number`,'Метка испытания',task.number);
+    out+=field(`task-${index}-number`,'Метка испытания',task.number||`Испытание ${index+1}`);
     out+='</div></div>';
   });
+  out+='<button type="button" class="task-admin-add-btn" id="addOrbTask">+ Добавить ещё одно задание</button>';
   $('taskEditorFields').innerHTML=out;
 }
 $('toggleTaskEditor').addEventListener('click',()=>{
   const form=$('taskEditorForm');form.hidden=!form.hidden;
   $('toggleTaskEditor').textContent=form.hidden?'Редактировать тексты':'Свернуть редактор';
-  if(!form.hidden)renderTaskEditor();
+  if(!form.hidden){taskEditorDraft=JSON.parse(JSON.stringify(taskContentFor(activeTaskOrbId)));renderTaskEditor();}
 });
 $('cancelTaskEditor').addEventListener('click',()=>{
-  $('taskEditorForm').hidden=true;$('toggleTaskEditor').textContent='Редактировать тексты';
+  $('taskEditorForm').hidden=true;taskEditorDraft=null;$('toggleTaskEditor').textContent='Редактировать тексты';
+});
+$('taskEditorFields').addEventListener('click',event=>{
+  if(!isAdmin||!taskEditorDraft)return;
+  // Preserve edits already typed before rebuilding the editor after add/remove.
+  $('taskEditorFields').querySelectorAll('[data-task-field]').forEach(input=>{
+    const key=input.dataset.taskField;
+    if(key.startsWith('task-')){
+      const match=key.match(/^task-(\d+)-(.+)$/);
+      if(match&&taskEditorDraft.tasks[Number(match[1])])taskEditorDraft.tasks[Number(match[1])][match[2]]=input.value;
+    }else taskEditorDraft[key]=input.value;
+  });
+  const add=event.target.closest('#addOrbTask');
+  if(add){
+    const next=taskEditorDraft.tasks.length+1;
+    taskEditorDraft.tasks.push({number:`Испытание ${next}`,title:`Задание ${next}`,description:''});
+    renderTaskEditor();
+    const groups=$('taskEditorFields').querySelectorAll('.task-editor-item');
+    groups[groups.length-1]?.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  const remove=event.target.closest('[data-remove-task]');
+  if(remove){
+    const index=Number(remove.dataset.removeTask);
+    if(!Number.isInteger(index)||index<0||index>=taskEditorDraft.tasks.length)return;
+    if(!confirm(`Удалить задание ${index+1}? После сохранения оно исчезнет из шара.`))return;
+    taskEditorDraft.tasks.splice(index,1);
+    renderTaskEditor();
+  }
 });
 $('taskEditorForm').addEventListener('submit',async event=>{
   event.preventDefault();
   if(!isAdmin||!activeTaskOrbId||!supabaseClient){$('taskEditorStatus').textContent='Нет доступа или подключения к общей базе.';return;}
-  const updated=JSON.parse(JSON.stringify(taskContentFor(activeTaskOrbId)));
+  const updated=JSON.parse(JSON.stringify(taskEditorDraft||taskContentFor(activeTaskOrbId)));
   $('taskEditorFields').querySelectorAll('[data-task-field]').forEach(input=>{
     const key=input.dataset.taskField;
     if(key.startsWith('task-')){
@@ -4201,6 +4232,7 @@ $('taskEditorForm').addEventListener('submit',async event=>{
   },{onConflict:'orb_id'});
   if(error){$('taskEditorStatus').textContent='Не удалось сохранить: '+error.message;return;}
   taskContentByOrb[activeTaskOrbId]=updated;
+  taskEditorDraft=JSON.parse(JSON.stringify(updated));
   renderTaskPanel(activeTaskOrbId);
   $('taskEditorForm').hidden=false;
   $('toggleTaskEditor').textContent='Свернуть редактор';
@@ -5383,6 +5415,13 @@ body.task-modal-open{overflow:hidden}
 }
 .task-admin-cancel-btn{background:rgba(19,43,62,.8)}
 .task-editor-form{margin-top:16px}
+
+.task-editor-item-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.task-editor-item-head h4{margin:0}
+.task-admin-add-btn,.task-admin-remove-btn{border:1px solid rgba(139,199,226,.36);border-radius:999px;padding:9px 14px;font-weight:800;font-size:12px;cursor:pointer;color:#eff9ff;background:linear-gradient(135deg,#24536f,#2f7894)}
+.task-admin-add-btn{display:block;width:100%;margin-top:14px;padding:13px}
+.task-admin-remove-btn{background:rgba(105,45,57,.55);border-color:rgba(225,139,151,.35);color:#ffe7eb}
+
 .task-editor-group{padding:14px;margin-top:12px;border:1px solid rgba(139,199,226,.2);border-radius:14px;background:rgba(5,22,37,.38)}
 .task-editor-group h4{margin:0 0 12px;color:#eaf5ff;font:600 16px Georgia,serif}
 .task-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
