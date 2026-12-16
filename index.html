@@ -8249,3 +8249,20 @@ body.task-modal-open{overflow:hidden}
 }
 @media(max-width:360px){#marketDetailBackdrop .market-detail-info-grid{grid-template-columns:1fr}}
 </style>
+
+<style id="market-detail-price-stock-equal-cards">
+/* Карточки стоимости и тиража всегда одинакового размера; позиционирование сохраняется. */
+#marketDetailBackdrop .market-detail-info-grid{
+  grid-auto-rows: minmax(88px, 1fr) !important;
+  align-items: stretch !important;
+}
+#marketDetailBackdrop .market-detail-info-item{
+  height: 100% !important;
+  min-height: 88px !important;
+  align-self: stretch !important;
+}
+@media (max-width: 650px){
+  #marketDetailBackdrop .market-detail-info-grid{grid-auto-rows:minmax(76px,1fr)!important}
+  #marketDetailBackdrop .market-detail-info-item{height:100%!important;min-height:76px!important}
+}
+</style>
