@@ -8094,4 +8094,45 @@ body.task-modal-open{overflow:hidden}
   #marketDetailBackdrop .market-detail-body > img { width: 138px !important; height: 138px !important; }
   #marketDetailBackdrop .market-detail-body h3 { font-size: 21px !important; }
 }
+
+
+/* Описание награды в окне просмотра: центрирование и выделенная карточка */
+#marketDetailBackdrop .market-detail-description{
+  position:relative;
+  box-sizing:border-box;
+  width:100%;
+  max-width:560px;
+  margin:20px auto 18px;
+  padding:16px 20px 16px 25px;
+  border:1px solid rgba(139,199,226,.22);
+  border-radius:16px;
+  background:rgba(5,22,37,.58);
+  color:#c2d6e4;
+  text-align:center;
+  line-height:1.65;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  box-shadow:0 8px 24px rgba(0,0,0,.12);
+}
+#marketDetailBackdrop .market-detail-description::before{
+  content:"";
+  position:absolute;
+  left:11px;
+  top:15px;
+  bottom:15px;
+  width:2px;
+  border-radius:2px;
+  background:linear-gradient(180deg,rgba(230,185,104,.55),#e6b968,rgba(230,185,104,.55));
+}
+@media(max-width:650px){
+  #marketDetailBackdrop .market-detail-description{
+    width:100%;
+    margin:12px auto 14px;
+    padding:13px 15px 13px 21px;
+    border-radius:14px;
+    font-size:14px;
+    line-height:1.5;
+  }
+  #marketDetailBackdrop .market-detail-description::before{left:9px;top:12px;bottom:12px}
+}
 </style>
