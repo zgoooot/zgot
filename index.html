@@ -3159,10 +3159,21 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
           <input type="hidden" id="marketProductId">
           <label>Название товара<input id="marketProductTitle" maxlength="100" required></label>
           <label>Описание награды<textarea id="marketProductDescription" rows="5" maxlength="5000" placeholder="Подробно опишите награду..."></textarea></label>
-          <div class="market-editor-grid">
-            <label>Общий тираж<input id="marketProductTotal" type="number" min="0" step="1" value="0" required></label>
-            <label>Осталось<input id="marketProductRemaining" type="number" min="0" step="1" value="0" required></label>
-          </div>
+          <section class="market-quantity-group" aria-labelledby="marketQuantityTitle">
+            <div class="market-quantity-heading">
+              <strong id="marketQuantityTitle">Количество наборов</strong>
+              <small>Укажи общий тираж и сколько наборов доступно посетителям сейчас.</small>
+            </div>
+            <div class="market-editor-grid market-quantity-fields">
+              <label>Всего наборов в тираже
+                <input id="marketProductTotal" type="number" min="0" step="1" inputmode="numeric" value="0" required>
+              </label>
+              <label>Доступно сейчас (остаток)
+                <input id="marketProductRemaining" type="number" min="0" step="1" inputmode="numeric" value="0" required>
+              </label>
+            </div>
+            <p class="market-quantity-help">Например: если всего подготовлено 20 наборов, а доступно ещё 7, укажи 20 и 7 соответственно.</p>
+          </section>
           <label>Цена товара<input id="marketProductPrice" type="text" maxlength="80" placeholder="Например: 150 золотых монет или 5 €"></label>
           <label>Статус товара<select id="marketProductStatus"><option value="available">Доступен</option><option value="sold_out">Закончился</option><option value="coming_soon">Скоро появится</option><option value="temporarily_unavailable">Временно недоступен</option></select></label>
           <div class="market-editor-grid"><label>Отметка товара<input id="marketProductBadge" type="text" maxlength="30" placeholder="Новинка / Эксклюзив"></label><label class="market-visibility-option"><input id="marketProductBadgeVisible" type="checkbox"> Показывать отметку</label></div>
@@ -4927,7 +4938,10 @@ prizeResultBackdrop.addEventListener('click', (event) => {
  window.addEventListener('zgot-auth-updated',()=>{loadIntro();});
 
  const detailBg=$m('marketDetailBackdrop'), editorBg=$m('marketEditorBackdrop');
+ // Both nested market dialogs are promoted to <body>. A fixed dialog inside the
+ // animated/scrolling market window gets clipped by that ancestor's overflow/transform.
  if(detailBg && detailBg.parentElement!==document.body)document.body.appendChild(detailBg);
+ if(editorBg && editorBg.parentElement!==document.body)document.body.appendChild(editorBg);
  if(!grid)return;
  const defaults=[
   {id:1,title:'Награда 1',description:'Скоро здесь появится описание',icon:'🎁',total_quantity:0,remaining_quantity:0,image_size:'medium',is_visible:true,price:''},
@@ -5031,7 +5045,13 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   $m('marketEditorCurrentImage').hidden=!p.image_url;
   $m('marketEditorCurrentImage').innerHTML=p.image_url?`<div class="market-current-round"><img src="${esc(p.image_url)}" alt="Текущее изображение"></div><small>Текущее изображение</small>`:'';
   $m('marketEditorNote').textContent='Изображение до 5 МБ. Поддерживаются JPG, PNG, WebP и GIF.';
-  closeDetail();editorBg.classList.add('open');editorBg.setAttribute('aria-hidden','false');
+  $m('marketProductRemaining').max=String(Math.max(0,Number(p.total_quantity)||0));
+  closeDetail();
+  // Every opening starts at the top so the stock fields and product title are visible.
+  editorBg.classList.add('open');editorBg.setAttribute('aria-hidden','false');
+  const editorWindow=editorBg.querySelector('.market-editor-window');
+  editorBg.scrollTop=0;if(editorWindow)editorWindow.scrollTop=0;
+  requestAnimationFrame(()=>{editorBg.scrollTop=0;if(editorWindow)editorWindow.scrollTop=0;});
  }
  function closeEditor(){editorBg.classList.remove('open');editorBg.setAttribute('aria-hidden','true');cropSourceImage=null;if(cropObjectUrl){URL.revokeObjectURL(cropObjectUrl);cropObjectUrl=null;}}
 
@@ -5069,6 +5089,10 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   img.src=cropObjectUrl;
  });
  ['marketCropZoom','marketCropX','marketCropY'].forEach(id=>$m(id).addEventListener('input',updateCropPreview));
+ $m('marketProductTotal')?.addEventListener('input',e=>{
+  const total=Math.max(0,Math.floor(Number(e.target.value)||0));
+  $m('marketProductRemaining').max=String(total);
+ });
  $m('marketProductRemoveImage').addEventListener('change',e=>{
   if(e.target.checked){$m('marketProductImage').value='';cropSourceImage=null;$m('marketCropTools').hidden=true;$m('marketEditorCurrentImage').hidden=true;}
   else $m('marketEditorCurrentImage').hidden=!activeProduct?.image_url;
@@ -7799,6 +7823,64 @@ body.task-modal-open{overflow:hidden}
  .music-entry-hint{top:calc(100% + 11px);width:min(260px,calc(100vw - 24px));font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.music-entry-hint{animation:none}}
+</style>
+
+
+<style id="zgot-market-product-editor-fix">
+/* Редактор товара — отдельное полноэкранное модальное окно, а не часть прокручиваемой витрины. */
+.market-editor-backdrop{
+  position:fixed!important;inset:0!important;z-index:10050!important;
+  display:none;align-items:flex-start!important;justify-content:center!important;
+  box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;
+  padding:18px 12px max(22px,env(safe-area-inset-bottom))!important;
+  background:rgba(2,11,21,.82)!important;backdrop-filter:blur(9px)!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+}
+.market-editor-backdrop.open{display:flex!important}
+.market-editor-window{
+  position:relative!important;z-index:1!important;flex:0 0 auto!important;
+  width:min(720px,calc(100vw - 24px))!important;max-width:720px!important;
+  max-height:calc(100dvh - 36px)!important;height:auto!important;
+  margin:0 auto!important;overflow-x:hidden!important;overflow-y:auto!important;
+  box-sizing:border-box!important;overscroll-behavior:contain!important;
+  background:linear-gradient(145deg,#173b56,#0a2035)!important;
+  border:1px solid rgba(145,205,231,.38)!important;border-radius:22px!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.62),0 0 34px rgba(91,177,218,.12)!important;
+  padding:24px!important;
+}
+.market-editor-window .market-editor-head{
+  position:sticky;top:-24px;z-index:5;margin:-24px -24px 18px;padding:17px 58px 15px 24px;
+  background:linear-gradient(110deg,#173b56,#102b43);border-bottom:1px solid rgba(145,205,231,.2);
+}
+.market-editor-window .market-editor-head h3{font-size:clamp(20px,3vw,25px)!important;line-height:1.25}
+.market-editor-window .market-detail-close{top:12px;right:13px;z-index:6}
+.market-quantity-group{
+  display:grid;gap:11px;padding:15px 16px 13px;
+  border:1px solid rgba(145,205,231,.28);border-radius:16px;
+  background:linear-gradient(135deg,rgba(42,91,120,.32),rgba(7,28,47,.56));
+}
+.market-quantity-heading{display:grid;gap:4px}
+.market-quantity-heading strong{color:#edf7fd;font-size:15px;font-weight:800}
+.market-quantity-heading small,.market-quantity-help{margin:0;color:#a9c5d6;font-size:12px;line-height:1.5}
+.market-quantity-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+.market-quantity-fields label{color:#c3d9e6!important;font-size:12px!important;font-weight:750!important;letter-spacing:0!important;text-transform:none!important}
+.market-quantity-fields input{min-height:46px;font-size:16px!important;font-weight:750!important;color:#f1f8fc!important;background:#0a2236!important;border-color:rgba(145,205,231,.34)!important}
+.market-editor-window .market-editor-actions{
+  position:sticky;bottom:-24px;z-index:4;margin:8px -24px -24px;padding:14px 24px 18px;
+  background:linear-gradient(180deg,rgba(13,36,56,.94),#102b43);
+  border-top:1px solid rgba(145,205,231,.18);
+}
+.market-editor-window .market-editor-note{overflow-wrap:anywhere;line-height:1.5}
+@media(max-width:650px){
+  .market-editor-backdrop{padding:8px 8px max(14px,env(safe-area-inset-bottom))!important}
+  .market-editor-window{width:100%!important;max-width:100%!important;max-height:calc(100dvh - 16px)!important;padding:17px 13px!important;border-radius:17px!important}
+  .market-editor-window .market-editor-head{top:-17px;margin:-17px -13px 15px;padding:14px 52px 13px 13px}
+  .market-editor-window .market-detail-close{top:9px;right:9px}
+  .market-quantity-group{padding:13px 12px}
+  .market-quantity-fields{grid-template-columns:minmax(0,1fr)!important}
+  .market-editor-window .market-editor-actions{bottom:-17px;margin:8px -13px -17px;padding:12px 13px max(13px,env(safe-area-inset-bottom))}
+  .market-editor-window .market-editor-actions button{flex:1 1 130px;min-height:44px}
+}
 </style>
 
 </body>
