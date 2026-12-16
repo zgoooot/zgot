@@ -3164,8 +3164,9 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
           <label>Описание награды<textarea id="marketProductDescription" rows="5" maxlength="5000" placeholder="Подробно опишите награду..."></textarea></label>
           <div class="market-editor-grid">
             <label>Общий тираж<input id="marketProductTotal" type="number" min="0" step="1" value="0" required></label>
-            <label>Осталось<input id="marketProductRemaining" type="number" min="0" step="1" value="0" required></label>
+            <label id="marketRemainingField">Осталось<input id="marketProductRemaining" type="number" min="0" step="1" value="0"></label>
           </div>
+          <label class="market-visibility-option"><input id="marketProductShowTotalOnly" type="checkbox"> Показывать только общий тираж (без остатка)</label>
           <label>Цена товара<input id="marketProductPrice" type="text" maxlength="80" placeholder="Например: 150 золотых монет или 5 €"></label>
           <label>Статус товара<select id="marketProductStatus"><option value="available">Доступен</option><option value="sold_out">Закончился</option><option value="coming_soon">Скоро появится</option><option value="temporarily_unavailable">Временно недоступен</option></select></label>
           <div class="market-editor-grid"><label>Отметка товара<input id="marketProductBadge" type="text" maxlength="30" placeholder="Новинка / Эксклюзив"></label><label class="market-visibility-option"><input id="marketProductBadgeVisible" type="checkbox"> Показывать отметку</label></div>
@@ -4988,7 +4989,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
    ${p.status&&p.status!=='available'?`<span class="market-product-status">${({sold_out:'Закончился',coming_soon:'Скоро появится',temporarily_unavailable:'Временно недоступен'})[p.status]||''}</span>`:''}
    ${p.price?`<div class="market-price">${esc(p.price)}</div>`:''}
    <small>${esc((p.description||'Скоро здесь появится описание').replace(/<[^>]*>/g,'').slice(0,100))}</small>
-   ${p.show_quantity!==false?`<div class="market-stock">${Number(p.remaining_quantity)>0?`Осталось: ${Number(p.remaining_quantity)} из ${Number(p.total_quantity)}`:(Number(p.total_quantity)>0?'Тираж закончился':'Тираж пока не указан')}</div>`:''}
+   ${p.show_quantity!==false?`<div class="market-stock">${p.show_total_only?(Number(p.total_quantity)>0?`Общий тираж: ${Number(p.total_quantity)} шт.`:'Тираж пока не указан'):(Number(p.remaining_quantity)>0?`Осталось: ${Number(p.remaining_quantity)} из ${Number(p.total_quantity)}`:(Number(p.total_quantity)>0?'Тираж закончился':'Тираж пока не указан'))}</div>`:''}
    ${p.is_visible===false&&admin()?'<span class="market-hidden-label">Скрыто от посетителей</span>':''}
    <div class="market-prize-actions"><button type="button" class="market-view-btn" data-market-view="${p.id}">Посмотреть<span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>${admin()?`<button type="button" class="market-edit-btn" data-market-edit="${p.id}">Изменить</button>`:''}</div>
   </article>`).join('');
@@ -5018,7 +5019,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
    <h3 id="marketDetailTitle">${esc(p.title)}</h3>
    <div class="market-detail-description">${esc(p.description||'Описание скоро появится')}</div>
    ${p.price?`<div class="market-detail-price">Цена: ${esc(p.price)}</div>`:''}
-   ${p.show_quantity!==false?`<div class="market-detail-stock">${Number(p.total_quantity)>0?`Осталось ${Number(p.remaining_quantity)} из ${Number(p.total_quantity)} шт.`:'Информация о тираже скоро появится'}</div>`:''}
+   ${p.show_quantity!==false?`<div class="market-detail-stock">${p.show_total_only?(Number(p.total_quantity)>0?`Общий тираж: ${Number(p.total_quantity)} шт.`:'Информация о тираже скоро появится'):(Number(p.total_quantity)>0?`Осталось ${Number(p.remaining_quantity)} из ${Number(p.total_quantity)} шт.`:'Информация о тираже скоро появится')}</div>`:''}
    <button type="button" class="market-buy-btn" id="marketBuyBtn">Оставить заявку →<span class="market-fireworks-layer" aria-hidden="true"></span></button>
   </div>`;
   detailBg.classList.add('open');detailBg.setAttribute('aria-hidden','false');
@@ -5071,6 +5072,8 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   $m('marketProductDescription').value=p.description||'';
   $m('marketProductTotal').value=Number(p.total_quantity)||0;
   $m('marketProductRemaining').value=Number(p.remaining_quantity)||0;
+  $m('marketProductShowTotalOnly').checked=!!p.show_total_only;
+  $m('marketRemainingField').hidden=!!p.show_total_only;
   $m('marketProductPrice').value=p.price||'';
   $m('marketProductStatus').value=p.status||'available';
   $m('marketProductBadge').value=p.badge||'';
@@ -5127,6 +5130,9 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   img.src=cropObjectUrl;
  });
  ['marketCropZoom','marketCropX','marketCropY'].forEach(id=>$m(id).addEventListener('input',updateCropPreview));
+ $m('marketProductShowTotalOnly').addEventListener('change',e=>{
+  $m('marketRemainingField').hidden=e.target.checked;
+ });
  $m('marketProductRemoveImage').addEventListener('change',e=>{
   if(e.target.checked){$m('marketProductImage').value='';cropSourceImage=null;$m('marketCropTools').hidden=true;$m('marketEditorCurrentImage').hidden=true;}
   else $m('marketEditorCurrentImage').hidden=!activeProduct?.image_url;
@@ -5137,8 +5143,9 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   let id=idValue?Number(idValue):null;
   let isNew=!idValue;
   const total=Math.max(0,Math.floor(Number($m('marketProductTotal').value)||0));
-  const remaining=Math.max(0,Math.floor(Number($m('marketProductRemaining').value)||0));
-  if(remaining>total){alert('Остаток не может быть больше общего тиража.');return;}
+  const showTotalOnly=$m('marketProductShowTotalOnly').checked;
+  const remaining=showTotalOnly?Math.max(0,Math.floor(Number(activeProduct?.remaining_quantity)||0)):Math.max(0,Math.floor(Number($m('marketProductRemaining').value)||0));
+  if(!showTotalOnly&&remaining>total){alert('Остаток не может быть больше общего тиража.');return;}
   if(typeof supabaseClient==='undefined'||!supabaseClient){alert('Нет подключения к Supabase. Изменения не сохранены.');return;}
   const note=$m('marketEditorNote');
   const submitBtn=$m('marketEditorForm').querySelector('button[type="submit"]');
@@ -5156,6 +5163,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
    badge_visible:$m('marketProductBadgeVisible').checked,
    is_visible:$m('marketProductVisible').checked,
    show_quantity:$m('marketProductShowQuantity').checked,
+   show_total_only:showTotalOnly,
    image_size:$m('marketProductImageSize').value,
    updated_at:new Date().toISOString()
   };
@@ -7936,3 +7944,4 @@ body.task-modal-open{overflow:hidden}
 </style>
 
 </body>
+<style id="market-total-only-stock-fix">#marketRemainingField[hidden]{display:none!important}</style>
