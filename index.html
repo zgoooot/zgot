@@ -4936,6 +4936,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
 
  const detailBg=$m('marketDetailBackdrop'), editorBg=$m('marketEditorBackdrop');
  if(detailBg && detailBg.parentElement!==document.body)document.body.appendChild(detailBg);
+ if(editorBg && editorBg.parentElement!==document.body)document.body.appendChild(editorBg);
  if(!grid)return;
  const defaults=[
   {id:1,title:'Награда 1',description:'Скоро здесь появится описание',icon:'🎁',total_quantity:0,remaining_quantity:0,image_size:'medium',is_visible:true,price:''},
@@ -5049,7 +5050,11 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   $m('marketEditorCurrentImage').hidden=!p.image_url;
   $m('marketEditorCurrentImage').innerHTML=p.image_url?`<div class="market-current-round"><img src="${esc(p.image_url)}" alt="Текущее изображение"></div><small>Текущее изображение</small>`:'';
   $m('marketEditorNote').textContent='Изображение до 5 МБ. Поддерживаются JPG, PNG, WebP и GIF.';
-  closeDetail();editorBg.classList.add('open');editorBg.setAttribute('aria-hidden','false');
+  closeDetail();
+  const editorWindow=editorBg.querySelector('.market-editor-window');
+  editorBg.scrollTop=0;
+  if(editorWindow)editorWindow.scrollTop=0;
+  editorBg.classList.add('open');editorBg.setAttribute('aria-hidden','false');
  }
  function closeEditor(){editorBg.classList.remove('open');editorBg.setAttribute('aria-hidden','true');cropSourceImage=null;if(cropObjectUrl){URL.revokeObjectURL(cropObjectUrl);cropObjectUrl=null;}}
 
@@ -5203,6 +5208,25 @@ table th,thead th,.miracle-admin-table th{
 .announcement-form textarea,.announcement-form input,.announcement-form select,
 #announcementForm textarea,#announcementForm input,#announcementForm select{
  background:#0b2033!important;color:#eaf6ff!important;border-color:rgba(139,199,226,.32)!important;
+}
+/* Исправление положения редактора товара: отдельный слой поверх страницы,
+   сброс прокрутки при открытии и центрирование в пределах окна браузера. */
+.market-editor-backdrop{
+ position:fixed!important;inset:0!important;z-index:125!important;
+ display:none;align-items:center!important;justify-content:center!important;
+ overflow-y:auto!important;overflow-x:hidden!important;
+ padding:18px 12px!important;box-sizing:border-box!important;
+}
+.market-editor-backdrop.open{display:flex!important}
+.market-editor-window{
+ width:min(680px,96vw)!important;max-height:calc(100dvh - 36px)!important;
+ height:auto!important;overflow-y:auto!important;overflow-x:hidden!important;
+ margin:auto!important;box-sizing:border-box!important;
+ overscroll-behavior:contain!important;
+}
+@media(max-width:650px){
+ .market-editor-backdrop{align-items:flex-start!important;padding:10px 8px max(18px,env(safe-area-inset-bottom))!important}
+ .market-editor-window{width:100%!important;max-width:100%!important;max-height:calc(100dvh - 20px)!important;padding:17px 12px!important}
 }
 /* Окна: единая вертикальная прокрутка на телефонах и компьютерах. */
 .market-backdrop,.market-detail-backdrop,.market-editor-backdrop{
