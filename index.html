@@ -4319,14 +4319,40 @@ $('adminBtn').addEventListener('click',async()=>{
 $('closeAuth').addEventListener('click',closeAuth);
 $('cancelAuth').addEventListener('click',closeAuth);
 $('authBackdrop').addEventListener('click',e=>{if(e.target===$('authBackdrop'))closeAuth();});
+function explainSupabaseAuthError(error){
+  const message=String(error?.message||'Неизвестная ошибка');
+  const code=String(error?.code||'').toLowerCase();
+  const normalized=(code+' '+message).toLowerCase();
+  if(normalized.includes('invalid login credentials')||code==='invalid_credentials')
+    return 'Supabase не принял сочетание почты и пароля. Проверь адрес, пароль и то, что аккаунт создан именно в подключённом проекте.';
+  if(normalized.includes('email not confirmed')||normalized.includes('email_not_confirmed'))
+    return 'Почта аккаунта ещё не подтверждена. Проверь поле подтверждения пользователя в Supabase → Authentication → Users.';
+  if(normalized.includes('too many requests')||error?.status===429)
+    return 'Слишком много попыток входа. Подожди немного и попробуй снова.';
+  if(normalized.includes('invalid api key')||normalized.includes('apikey'))
+    return 'Supabase отклонил API-ключ. Проверь SUPABASE_URL и SUPABASE_ANON_KEY в config.js.';
+  if(normalized.includes('failed to fetch')||normalized.includes('network')||error?.name==='TypeError')
+    return 'Не удалось связаться с Supabase. Проверь интернет, адрес проекта и доступность Supabase.';
+  return 'Ошибка Supabase ('+(code||error?.status||'без кода')+'): '+message;
+}
 $('authForm').addEventListener('submit',async e=>{
-  e.preventDefault();if(!supabaseClient)return;
+  e.preventDefault();if(!supabaseClient){$('authMessage').textContent='Подключение к Supabase ещё не готово. Обнови страницу и попробуй снова.';return;}
+  const submitButton=$('authForm').querySelector('[type="submit"]');
+  if(submitButton)submitButton.disabled=true;
   $('authMessage').textContent='Проверяем данные…';
-  const {data,error}=await supabaseClient.auth.signInWithPassword({
-    email:$('authEmail').value.trim(),password:$('authPassword').value
-  });
-  if(error){$('authMessage').textContent='Не удалось войти. Проверь почту и пароль.';return;}
-  closeAuth();await updateSession(data.session);
+  try{
+    const {data,error}=await supabaseClient.auth.signInWithPassword({
+      email:$('authEmail').value.trim(),password:$('authPassword').value
+    });
+    if(error){console.warn('Supabase sign-in rejected:',{code:error.code,status:error.status,message:error.message});$('authMessage').textContent=explainSupabaseAuthError(error);return;}
+    if(!data?.session){$('authMessage').textContent='Supabase не вернул активную сессию. Проверь подтверждение аккаунта и настройки авторизации.';return;}
+    await updateSession(data.session);
+    if(!isAdmin){$('authMessage').textContent='Вход выполнен, но права администратора не подтверждены. Проверь наличие User UID в public.site_admins и работу RPC is_site_admin().';return;}
+    closeAuth();
+  }catch(error){
+    console.error('Supabase sign-in request failed:',error);
+    $('authMessage').textContent=explainSupabaseAuthError(error);
+  }finally{if(submitButton)submitButton.disabled=false;}
 });
 function makeSnow(){
   const layer=$('snowLayer');
@@ -4511,33 +4537,58 @@ async function exportToGoogleSheets(){
  try{adminOnly();const url=$('googleSheetsEndpoint').value.trim();if(!url)throw new Error('Сначала укажите адрес Google Apps Script.');const {data:sessionData}=await supabaseClient.auth.getSession();const token=sessionData?.session?.access_token;if(!token)throw new Error('Сессия администратора истекла. Войдите заново.');$('googleSheetsNote').textContent='Формируем отчёт…';const entries=records.map(r=>({orb:orbById(r.orb)?.name||r.orb,social:r.social,id:String(r.id),tickets:Number(r.tickets||0)}));const response=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({access_token:token,entries,generated_at:new Date().toISOString(),project:'ЗГОТ — Новогоднее чудо'})});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||'Google Apps Script не подтвердил создание таблицы.');$('googleSheetsNote').innerHTML=`Отчёт создан: <a href="${escapeHtml(result.url)}" target="_blank" rel="noopener">Открыть Google Таблицу</a>`;}catch(e){$('googleSheetsNote').textContent='Не удалось создать таблицу: '+(e.message||e);}
 }
 
+function withInitTimeout(promise,ms,label){
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error(label+' — превышено время ожидания.')),ms);
+    Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});
+  });
+}
 async function init(){
   makeSnow();
+  // Карточки шаров статичны и не должны ждать сеть, Supabase или восстановление сессии.
+  render();
   if(!configured){
     setNote('Демонстрационный режим: для общей базы подключи Supabase по инструкции в README.',true);
-    render();return;
+    return;
   }
   if(!window.supabase?.createClient){
-    setNote('Не загрузилась библиотека подключения к базе. Проверь интернет-соединение.',true);render();return;
+    setNote('Не загрузилась библиотека Supabase. Карточки шаров показаны, но база и вход администратора пока недоступны.',true);
+    return;
   }
-  supabaseClient=window.supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.SUPABASE_ANON_KEY);
-  const {data,error}=await supabaseClient.auth.getSession();
-  if(error)setNote('Ошибка проверки входа: '+error.message,true);
-  await updateSession(data?.session||null);
-  await Promise.all([countSiteVisit(),loadExchangeTimer(),loadOrbSchedule(),loadOrbClosedStyle(),loadTaskContent()]);
-  if(exchangeTimerInterval)clearInterval(exchangeTimerInterval);
-  exchangeTimerInterval=setInterval(renderExchangeTimer,1000);
-  exchangeTimerRefreshInterval=setInterval(()=>loadExchangeTimer(),60000);
-  if(orbScheduleTick)clearInterval(orbScheduleTick);orbScheduleTick=setInterval(()=>{if(Object.keys(orbScheduleState).length)renderOrbs();},60000);
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{
-    setTimeout(()=>{updateSession(session);},0);
-  });
-  subscribeRealtime();
-  announcementChannel=supabaseClient.channel('site-announcements-live')
-    .on('postgres_changes',{event:'*',schema:'public',table:'site_announcements'},()=>loadAnnouncements())
-    .subscribe();
-  await refreshMiracleStatus();
-  setInterval(refreshMiracleStatus,30000);
+  try{
+    supabaseClient=window.supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.SUPABASE_ANON_KEY);
+    // Подписку регистрируем до запроса сессии, чтобы не пропустить событие входа.
+    supabaseClient.auth.onAuthStateChange((_event,session)=>{
+      setTimeout(()=>{updateSession(session).catch(error=>console.error('Session update failed:',error));},0);
+    });
+    try{
+      const {data,error}=await withInitTimeout(supabaseClient.auth.getSession(),8000,'Проверка сохранённой сессии Supabase');
+      if(error)setNote('Не удалось восстановить сессию: '+error.message,true);
+      await updateSession(data?.session||null);
+    }catch(sessionError){
+      console.warn('Initial Supabase session check failed:',sessionError);
+      setNote('Шары уже отображаются. Не удалось сразу проверить сессию Supabase: '+(sessionError.message||sessionError),true);
+      // Не блокируем остальную страницу из-за сбоя чтения локальной сессии.
+      loadRecords().catch(error=>console.warn('Initial records load failed:',error));
+    }
+    const startupJobs=await Promise.allSettled([countSiteVisit(),loadExchangeTimer(),loadOrbSchedule(),loadOrbClosedStyle(),loadTaskContent()]);
+    startupJobs.forEach((result,index)=>{if(result.status==='rejected')console.warn('Startup task failed:',index,result.reason);});
+    if(exchangeTimerInterval)clearInterval(exchangeTimerInterval);
+    exchangeTimerInterval=setInterval(renderExchangeTimer,1000);
+    exchangeTimerRefreshInterval=setInterval(()=>loadExchangeTimer().catch(error=>console.warn('Exchange timer refresh failed:',error)),60000);
+    if(orbScheduleTick)clearInterval(orbScheduleTick);
+    orbScheduleTick=setInterval(()=>{if(Object.keys(orbScheduleState).length)renderOrbs();},60000);
+    subscribeRealtime();
+    announcementChannel=supabaseClient.channel('site-announcements-live')
+      .on('postgres_changes',{event:'*',schema:'public',table:'site_announcements'},()=>loadAnnouncements())
+      .subscribe();
+    refreshMiracleStatus().catch(error=>console.warn('Miracle status load failed:',error));
+    setInterval(()=>refreshMiracleStatus().catch(error=>console.warn('Miracle status refresh failed:',error)),30000);
+  }catch(initError){
+    console.error('Site initialization failed:',initError);
+    setNote('Ошибка подключения к Supabase: '+(initError.message||initError)+'. Карточки шаров остаются доступными для просмотра.',true);
+    render();
+  }
 }
   const miracleShakeBtn = $('miracleShakeBtn');
   const miracleOrb = $('miracleOrb');
