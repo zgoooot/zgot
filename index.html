@@ -8266,3 +8266,36 @@ body.task-modal-open{overflow:hidden}
   #marketDetailBackdrop .market-detail-info-item{height:100%!important;min-height:76px!important}
 }
 </style>
+
+<style id="market-detail-info-cards-match-description-width">
+/* Карточки цены и тиража имеют ту же ширину, что и блок описания. */
+#marketDetailBackdrop .market-detail-info-grid{
+  width:min(100%,520px)!important;
+  max-width:520px!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-auto-rows:auto!important;
+  gap:10px!important;
+  margin:16px auto 18px!important;
+}
+#marketDetailBackdrop .market-detail-info-item{
+  width:100%!important;
+  min-width:0!important;
+  height:auto!important;
+  min-height:76px!important;
+  box-sizing:border-box!important;
+}
+@media(max-width:650px){
+  #marketDetailBackdrop .market-detail-info-grid{
+    width:min(100%,520px)!important;
+    max-width:520px!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:9px!important;
+    margin:13px auto 15px!important;
+  }
+  #marketDetailBackdrop .market-detail-info-item{
+    width:100%!important;
+    min-height:68px!important;
+    height:auto!important;
+  }
+}
+</style>
