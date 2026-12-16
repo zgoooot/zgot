@@ -3114,8 +3114,11 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
       <button class="market-close" id="closeMarketBtn" type="button" aria-label="Закрыть">×</button>
     </div>
     <div class="market-admin-toolbar" id="marketAdminToolbar" hidden>
-      <span>Администрирование ярмарки</span>
-      <small>Изменения сразу становятся видны всем посетителям</small>
+      <div class="market-admin-toolbar-copy">
+        <strong>Управление товарами</strong>
+        <small>Добавляйте новые награды — количество карточек не ограничено.</small>
+      </div>
+      <button type="button" class="market-primary-btn" id="addMarketProductBtn">+ Добавить товар</button>
     </div>
     
     <section class="market-intro-content" id="marketIntroContent" aria-label="Информация о магазине"></section>
@@ -3159,21 +3162,10 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
           <input type="hidden" id="marketProductId">
           <label>Название товара<input id="marketProductTitle" maxlength="100" required></label>
           <label>Описание награды<textarea id="marketProductDescription" rows="5" maxlength="5000" placeholder="Подробно опишите награду..."></textarea></label>
-          <section class="market-quantity-group" aria-labelledby="marketQuantityTitle">
-            <div class="market-quantity-heading">
-              <strong id="marketQuantityTitle">Количество наборов</strong>
-              <small>Укажи общий тираж и сколько наборов доступно посетителям сейчас.</small>
-            </div>
-            <div class="market-editor-grid market-quantity-fields">
-              <label>Всего наборов в тираже
-                <input id="marketProductTotal" type="number" min="0" step="1" inputmode="numeric" value="0" required>
-              </label>
-              <label>Доступно сейчас (остаток)
-                <input id="marketProductRemaining" type="number" min="0" step="1" inputmode="numeric" value="0" required>
-              </label>
-            </div>
-            <p class="market-quantity-help">Например: если всего подготовлено 20 наборов, а доступно ещё 7, укажи 20 и 7 соответственно.</p>
-          </section>
+          <div class="market-editor-grid">
+            <label>Общий тираж<input id="marketProductTotal" type="number" min="0" step="1" value="0" required></label>
+            <label>Осталось<input id="marketProductRemaining" type="number" min="0" step="1" value="0" required></label>
+          </div>
           <label>Цена товара<input id="marketProductPrice" type="text" maxlength="80" placeholder="Например: 150 золотых монет или 5 €"></label>
           <label>Статус товара<select id="marketProductStatus"><option value="available">Доступен</option><option value="sold_out">Закончился</option><option value="coming_soon">Скоро появится</option><option value="temporarily_unavailable">Временно недоступен</option></select></label>
           <div class="market-editor-grid"><label>Отметка товара<input id="marketProductBadge" type="text" maxlength="30" placeholder="Новинка / Эксклюзив"></label><label class="market-visibility-option"><input id="marketProductBadgeVisible" type="checkbox"> Показывать отметку</label></div>
@@ -4938,8 +4930,8 @@ prizeResultBackdrop.addEventListener('click', (event) => {
  window.addEventListener('zgot-auth-updated',()=>{loadIntro();});
 
  const detailBg=$m('marketDetailBackdrop'), editorBg=$m('marketEditorBackdrop');
- // Both nested market dialogs are promoted to <body>. A fixed dialog inside the
- // animated/scrolling market window gets clipped by that ancestor's overflow/transform.
+ // The detail/editor dialogs must be direct children of body. This prevents the
+ // marketplace's transform/overflow from clipping fixed-position modal windows.
  if(detailBg && detailBg.parentElement!==document.body)document.body.appendChild(detailBg);
  if(editorBg && editorBg.parentElement!==document.body)document.body.appendChild(editorBg);
  if(!grid)return;
@@ -4976,7 +4968,14 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   if(typeof supabaseClient==='undefined'||!supabaseClient){render();return;}
   const {data,error}=await supabaseClient.from('market_products').select('*').order('id');
   if(error){console.warn('Market products could not be loaded:',error.message);render();return;}
-  if(data?.length){products=defaults.map(d=>({...d,...(data.find(x=>Number(x.id)===d.id)||{})}));}
+  const rows=Array.isArray(data)?data:[];
+  const defaultIds=new Set(defaults.map(d=>Number(d.id)));
+  const rowsById=new Map(rows.map(row=>[Number(row.id),row]));
+  const starterProducts=defaults.map(d=>({...d,...(rowsById.get(Number(d.id))||{})}));
+  const additionalProducts=rows
+   .filter(row=>!defaultIds.has(Number(row.id)))
+   .map(row=>({...row,id:Number(row.id)}));
+  products=[...starterProducts,...additionalProducts];
   render();
  }
  function showDetail(id){
@@ -5024,16 +5023,26 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   });
  }
  function closeDetail(){detailBg.classList.remove('open');detailBg.setAttribute('aria-hidden','true');}
- function openEditor(id){
+ function openEditor(id=null){
   if(!admin())return;
-  const p=products.find(x=>Number(x.id)===id);if(!p)return;
-  activeProduct=p;
-  $m('marketProductId').value=p.id;$m('marketProductTitle').value=p.title||'';
+  const isNew=id===null||id===undefined||id==='';
+  const p=isNew?{
+   id:null,title:'',description:'',total_quantity:0,remaining_quantity:0,price:'',
+   status:'available',badge:'',badge_visible:false,is_visible:true,show_quantity:true,
+   image_url:null,image_size:'medium',icon:'🎁'
+  }:products.find(x=>Number(x.id)===Number(id));
+  if(!p)return;
+  activeProduct=isNew?null:p;
+  $m('marketEditorTitle').textContent=isNew?'Добавление нового товара':'Редактирование товара';
+  $m('marketProductId').value=isNew?'':p.id;
+  $m('marketProductTitle').value=p.title||'';
   $m('marketProductDescription').value=p.description||'';
   $m('marketProductTotal').value=Number(p.total_quantity)||0;
   $m('marketProductRemaining').value=Number(p.remaining_quantity)||0;
   $m('marketProductPrice').value=p.price||'';
-  $m('marketProductStatus').value=p.status||'available';$m('marketProductBadge').value=p.badge||'';$m('marketProductBadgeVisible').checked=!!p.badge_visible;
+  $m('marketProductStatus').value=p.status||'available';
+  $m('marketProductBadge').value=p.badge||'';
+  $m('marketProductBadgeVisible').checked=!!p.badge_visible;
   $m('marketProductVisible').checked=p.is_visible!==false;
   $m('marketProductShowQuantity').checked=p.show_quantity!==false;
   $m('marketProductImageSize').value=p.image_size||'medium';
@@ -5044,14 +5053,11 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   $m('marketCropZoom').value=1;$m('marketCropX').value=50;$m('marketCropY').value=50;
   $m('marketEditorCurrentImage').hidden=!p.image_url;
   $m('marketEditorCurrentImage').innerHTML=p.image_url?`<div class="market-current-round"><img src="${esc(p.image_url)}" alt="Текущее изображение"></div><small>Текущее изображение</small>`:'';
-  $m('marketEditorNote').textContent='Изображение до 5 МБ. Поддерживаются JPG, PNG, WebP и GIF.';
-  $m('marketProductRemaining').max=String(Math.max(0,Number(p.total_quantity)||0));
+  $m('marketEditorNote').textContent=isNew?'Заполните карточку новой награды и сохраните её.':'Изображение до 5 МБ. Поддерживаются JPG, PNG, WebP и GIF.';
   closeDetail();
-  // Every opening starts at the top so the stock fields and product title are visible.
   editorBg.classList.add('open');editorBg.setAttribute('aria-hidden','false');
   const editorWindow=editorBg.querySelector('.market-editor-window');
-  editorBg.scrollTop=0;if(editorWindow)editorWindow.scrollTop=0;
-  requestAnimationFrame(()=>{editorBg.scrollTop=0;if(editorWindow)editorWindow.scrollTop=0;});
+  if(editorWindow)editorWindow.scrollTop=0;
  }
  function closeEditor(){editorBg.classList.remove('open');editorBg.setAttribute('aria-hidden','true');cropSourceImage=null;if(cropObjectUrl){URL.revokeObjectURL(cropObjectUrl);cropObjectUrl=null;}}
 
@@ -5089,46 +5095,83 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   img.src=cropObjectUrl;
  });
  ['marketCropZoom','marketCropX','marketCropY'].forEach(id=>$m(id).addEventListener('input',updateCropPreview));
- $m('marketProductTotal')?.addEventListener('input',e=>{
-  const total=Math.max(0,Math.floor(Number(e.target.value)||0));
-  $m('marketProductRemaining').max=String(total);
- });
  $m('marketProductRemoveImage').addEventListener('change',e=>{
   if(e.target.checked){$m('marketProductImage').value='';cropSourceImage=null;$m('marketCropTools').hidden=true;$m('marketEditorCurrentImage').hidden=true;}
   else $m('marketEditorCurrentImage').hidden=!activeProduct?.image_url;
  });
  async function saveProduct(e){
   e.preventDefault();if(!admin())return;
-  const id=Number($m('marketProductId').value);
+  let idValue=$m('marketProductId').value.trim();
+  let id=idValue?Number(idValue):null;
+  let isNew=!idValue;
   const total=Math.max(0,Math.floor(Number($m('marketProductTotal').value)||0));
   const remaining=Math.max(0,Math.floor(Number($m('marketProductRemaining').value)||0));
   if(remaining>total){alert('Остаток не может быть больше общего тиража.');return;}
   if(typeof supabaseClient==='undefined'||!supabaseClient){alert('Нет подключения к Supabase. Изменения не сохранены.');return;}
-  const note=$m('marketEditorNote');note.textContent='Сохраняю товар...';
-  const current=products.find(p=>Number(p.id)===id)||{};
-  let imageUrl=$m('marketProductRemoveImage').checked?null:(current.image_url||null);
+  const note=$m('marketEditorNote');
+  const submitBtn=$m('marketEditorForm').querySelector('button[type="submit"]');
+  if(submitBtn)submitBtn.disabled=true;
+  note.textContent=isNew?'Создаю карточку товара...':'Сохраняю товар...';
+  const current=products.find(p=>Number(p.id)===Number(id))||activeProduct||{};
+  const basePayload={
+   title:$m('marketProductTitle').value.trim(),
+   description:$m('marketProductDescription').value.trim(),
+   total_quantity:total,
+   remaining_quantity:remaining,
+   price:$m('marketProductPrice').value.trim(),
+   status:$m('marketProductStatus').value,
+   badge:$m('marketProductBadge').value.trim(),
+   badge_visible:$m('marketProductBadgeVisible').checked,
+   is_visible:$m('marketProductVisible').checked,
+   show_quantity:$m('marketProductShowQuantity').checked,
+   image_size:$m('marketProductImageSize').value,
+   updated_at:new Date().toISOString()
+  };
+
+  // New records rely on the DB sequence, so 30–40+ products can be added
+  // without a hard-coded ID limit or collisions with the six starter cards.
+  if(isNew){
+   const nextSort=Math.max(0,...products.map(p=>Number(p.sort_order)||0))+1;
+   const {data:created,error:createError}=await supabaseClient
+    .from('market_products')
+    .insert({...basePayload,image_url:null,sort_order:nextSort})
+    .select('*').single();
+   if(createError){note.textContent='Не удалось создать товар: '+createError.message;if(submitBtn)submitBtn.disabled=false;return;}
+   id=Number(created.id);
+   if(!Number.isFinite(id)){note.textContent='Товар создан, но база не вернула его ID. Обновите список товаров.';if(submitBtn)submitBtn.disabled=false;return;}
+   idValue=String(id);$m('marketProductId').value=idValue;
+   activeProduct=created;isNew=false;
+   $m('marketEditorTitle').textContent='Редактирование товара';
+   if(!products.some(item=>Number(item.id)===id))products.push({...created,id});
+   render();
+  }
+
+  let imageUrl=$m('marketProductRemoveImage').checked?null:(current.image_url||activeProduct?.image_url||null);
   const file=$m('marketProductImage').files?.[0];
   if(file){
-   if(file.size>5*1024*1024){note.textContent='Файл больше 5 МБ.';return;}
-   if(!/^image\/(jpeg|png|webp|gif)$/.test(file.type)){note.textContent='Неподдерживаемый формат изображения.';return;}
-   let uploadBlob=file, contentType=file.type, ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
-   if(cropSourceImage){try{uploadBlob=await cropSelectedImage();contentType='image/png';ext='png';}catch(err){note.textContent=err.message;return;}}
+   if(file.size>5*1024*1024){note.textContent='Файл больше 5 МБ.';if(submitBtn)submitBtn.disabled=false;return;}
+   if(!/^image\/(jpeg|png|webp|gif)$/.test(file.type)){note.textContent='Неподдерживаемый формат изображения.';if(submitBtn)submitBtn.disabled=false;return;}
+   let uploadBlob=file, contentType=file.type, ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
+   if(cropSourceImage){try{uploadBlob=await cropSelectedImage();contentType='image/png';ext='png';}catch(err){note.textContent=err.message;if(submitBtn)submitBtn.disabled=false;return;}}
    const path=`${id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
    const {error:upErr}=await supabaseClient.storage.from('zgot-market-images').upload(path,uploadBlob,{upsert:false,contentType,cacheControl:'3600'});
-   if(upErr){note.textContent='Не удалось загрузить изображение: '+upErr.message;return;}
+   if(upErr){note.textContent=(current.id?'Не удалось загрузить изображение: ':'Товар создан, но изображение не загружено: ')+upErr.message+' Можно выбрать файл повторно и сохранить карточку ещё раз.';if(submitBtn)submitBtn.disabled=false;return;}
    const {data:pub}=supabaseClient.storage.from('zgot-market-images').getPublicUrl(path);imageUrl=pub.publicUrl;
   }
-  const payload={id,title:$m('marketProductTitle').value.trim(),description:$m('marketProductDescription').value.trim(),total_quantity:total,remaining_quantity:remaining,price:$m('marketProductPrice').value.trim(),status:$m('marketProductStatus').value,badge:$m('marketProductBadge').value.trim(),badge_visible:$m('marketProductBadgeVisible').checked,is_visible:$m('marketProductVisible').checked,show_quantity:$m('marketProductShowQuantity').checked,image_url:imageUrl,image_size:$m('marketProductImageSize').value,updated_at:new Date().toISOString()};
+  const payload={...basePayload,id,image_url:imageUrl};
   const {error}=await supabaseClient.from('market_products').upsert(payload,{onConflict:'id'});
-  if(error){note.textContent='Не удалось сохранить: '+error.message;return;}
-  products=products.map(p=>Number(p.id)===id?{...p,...payload}:p);
+  if(error){note.textContent='Не удалось сохранить: '+error.message;if(submitBtn)submitBtn.disabled=false;return;}
+  const exists=products.some(p=>Number(p.id)===Number(id));
+  products=exists?products.map(p=>Number(p.id)===Number(id)?{...p,...payload}:p):[...products,{...payload}];
   render();closeEditor();note.textContent='Сохранено';
+  if(submitBtn)submitBtn.disabled=false;
  }
  $m('closeMarketDetail')?.addEventListener('click',closeDetail);
  detailBg?.addEventListener('click',e=>{if(e.target===detailBg)closeDetail();});
  $m('closeMarketEditor')?.addEventListener('click',closeEditor);
  $m('cancelMarketEditor')?.addEventListener('click',closeEditor);
  editorBg?.addEventListener('click',e=>{if(e.target===editorBg)closeEditor();});
+ $m('addMarketProductBtn')?.addEventListener('click',()=>openEditor(null));
  $m('marketEditorForm')?.addEventListener('submit',saveProduct);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDetail();closeEditor();closeAdminCabinet?.();}});
  // Внешняя ссылка заявки не перехватывается внутренней витриной.
@@ -7826,60 +7869,30 @@ body.task-modal-open{overflow:hidden}
 </style>
 
 
-<style id="zgot-market-product-editor-fix">
-/* Редактор товара — отдельное полноэкранное модальное окно, а не часть прокручиваемой витрины. */
-.market-editor-backdrop{
-  position:fixed!important;inset:0!important;z-index:10050!important;
-  display:none;align-items:flex-start!important;justify-content:center!important;
-  box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;
-  padding:18px 12px max(22px,env(safe-area-inset-bottom))!important;
-  background:rgba(2,11,21,.82)!important;backdrop-filter:blur(9px)!important;
-  -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
-}
-.market-editor-backdrop.open{display:flex!important}
-.market-editor-window{
-  position:relative!important;z-index:1!important;flex:0 0 auto!important;
-  width:min(720px,calc(100vw - 24px))!important;max-width:720px!important;
-  max-height:calc(100dvh - 36px)!important;height:auto!important;
-  margin:0 auto!important;overflow-x:hidden!important;overflow-y:auto!important;
-  box-sizing:border-box!important;overscroll-behavior:contain!important;
-  background:linear-gradient(145deg,#173b56,#0a2035)!important;
-  border:1px solid rgba(145,205,231,.38)!important;border-radius:22px!important;
-  box-shadow:0 28px 90px rgba(0,0,0,.62),0 0 34px rgba(91,177,218,.12)!important;
-  padding:24px!important;
-}
-.market-editor-window .market-editor-head{
-  position:sticky;top:-24px;z-index:5;margin:-24px -24px 18px;padding:17px 58px 15px 24px;
-  background:linear-gradient(110deg,#173b56,#102b43);border-bottom:1px solid rgba(145,205,231,.2);
-}
-.market-editor-window .market-editor-head h3{font-size:clamp(20px,3vw,25px)!important;line-height:1.25}
-.market-editor-window .market-detail-close{top:12px;right:13px;z-index:6}
-.market-quantity-group{
-  display:grid;gap:11px;padding:15px 16px 13px;
-  border:1px solid rgba(145,205,231,.28);border-radius:16px;
-  background:linear-gradient(135deg,rgba(42,91,120,.32),rgba(7,28,47,.56));
-}
-.market-quantity-heading{display:grid;gap:4px}
-.market-quantity-heading strong{color:#edf7fd;font-size:15px;font-weight:800}
-.market-quantity-heading small,.market-quantity-help{margin:0;color:#a9c5d6;font-size:12px;line-height:1.5}
-.market-quantity-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
-.market-quantity-fields label{color:#c3d9e6!important;font-size:12px!important;font-weight:750!important;letter-spacing:0!important;text-transform:none!important}
-.market-quantity-fields input{min-height:46px;font-size:16px!important;font-weight:750!important;color:#f1f8fc!important;background:#0a2236!important;border-color:rgba(145,205,231,.34)!important}
-.market-editor-window .market-editor-actions{
-  position:sticky;bottom:-24px;z-index:4;margin:8px -24px -24px;padding:14px 24px 18px;
-  background:linear-gradient(180deg,rgba(13,36,56,.94),#102b43);
-  border-top:1px solid rgba(145,205,231,.18);
-}
-.market-editor-window .market-editor-note{overflow-wrap:anywhere;line-height:1.5}
-@media(max-width:650px){
-  .market-editor-backdrop{padding:8px 8px max(14px,env(safe-area-inset-bottom))!important}
-  .market-editor-window{width:100%!important;max-width:100%!important;max-height:calc(100dvh - 16px)!important;padding:17px 13px!important;border-radius:17px!important}
-  .market-editor-window .market-editor-head{top:-17px;margin:-17px -13px 15px;padding:14px 52px 13px 13px}
-  .market-editor-window .market-detail-close{top:9px;right:9px}
-  .market-quantity-group{padding:13px 12px}
-  .market-quantity-fields{grid-template-columns:minmax(0,1fr)!important}
-  .market-editor-window .market-editor-actions{bottom:-17px;margin:8px -13px -17px;padding:12px 13px max(13px,env(safe-area-inset-bottom))}
-  .market-editor-window .market-editor-actions button{flex:1 1 130px;min-height:44px}
+<style id="market-unlimited-products-admin-fix">
+/* Admin product catalog: clear add action and dialogs independent from the market scroller. */
+#marketAdminToolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 16px;margin:0 0 16px;border:1px solid rgba(139,199,226,.25);border-radius:16px;background:rgba(5,24,40,.5)}
+#marketAdminToolbar[hidden]{display:none!important}
+#marketAdminToolbar .market-admin-toolbar-copy{display:grid;gap:4px;min-width:220px}
+#marketAdminToolbar .market-admin-toolbar-copy strong{font-size:15px;color:var(--text,#eff8ff)}
+#marketAdminToolbar .market-admin-toolbar-copy small{font-size:12px;color:var(--muted,#aec7d7)}
+#addMarketProductBtn{flex:0 0 auto;min-height:42px;padding:10px 18px;border-radius:999px;font-weight:800}
+.market-detail-backdrop,.market-editor-backdrop{z-index:10050!important;isolation:isolate}
+.market-editor-backdrop{padding:18px!important;overflow-y:auto!important;overscroll-behavior:contain}
+.market-editor-window{width:min(720px,calc(100vw - 32px))!important;max-height:calc(100dvh - 36px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;box-sizing:border-box!important;margin:auto!important}
+.market-editor-head{position:sticky;top:-28px;z-index:3;padding:12px 48px 12px 0;margin:-12px -8px 14px 0;background:linear-gradient(180deg,var(--panel,#102b40) 82%,transparent);backdrop-filter:blur(8px)}
+.market-editor-actions{position:sticky;bottom:-28px;z-index:3;padding:14px 0 4px;margin:0;background:linear-gradient(0deg,var(--panel,#102b40) 82%,transparent)}
+.market-editor-form .market-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:640px){
+ #marketAdminToolbar{align-items:stretch;flex-direction:column}
+ #addMarketProductBtn{width:100%}
+ .market-editor-backdrop{padding:8px!important}
+ .market-editor-window{width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;padding:18px 14px!important;border-radius:18px!important}
+ .market-editor-head{top:-18px;padding:10px 44px 12px 0}
+ .market-editor-head h3{font-size:21px!important}
+ .market-editor-form .market-editor-grid{grid-template-columns:minmax(0,1fr)!important}
+ .market-editor-actions{bottom:-18px;display:flex;flex-wrap:wrap;gap:8px}
+ .market-editor-actions button{flex:1 1 130px;min-height:44px}
 }
 </style>
 
