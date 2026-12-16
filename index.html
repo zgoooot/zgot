@@ -1272,6 +1272,12 @@ body[data-theme="dark"] .market-window{background:#302a25;color:#f1e8dc;border-c
 .market-buy-btn{display:block;min-width:180px;margin:20px auto 4px;padding:14px 32px;border:0;border-radius:999px;background:var(--accent);color:var(--button-text,#fff);font-weight:700;font-size:16px;cursor:pointer}
 .market-buy-btn:hover{filter:brightness(1.1);transform:translateY(-2px)}
 .market-buy-btn.is-disabled,.market-buy-btn:disabled{background:linear-gradient(135deg,#596875,#78838c)!important;color:#e1e6e9!important;filter:saturate(.35)!important;opacity:.78!important;cursor:not-allowed!important;transform:none!important;box-shadow:none!important}
+.market-buy-btn{position:relative;overflow:visible!important}
+.market-buy-btn.is-disabled::after{content:attr(data-countdown-tooltip);position:absolute;left:50%;bottom:calc(100% + 13px);z-index:30;width:max-content;max-width:min(340px,78vw);padding:11px 15px;border:1px solid rgba(151,211,235,.42);border-radius:12px;background:linear-gradient(145deg,#17364c,#10283a);color:#eaf8ff;font:600 13px/1.45 system-ui,sans-serif;text-align:center;white-space:normal;box-shadow:0 10px 28px rgba(0,0,0,.38);opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,6px);transition:opacity .18s ease,transform .18s ease,visibility .18s}
+.market-buy-btn.is-disabled::before{content:"";position:absolute;left:50%;bottom:calc(100% + 5px);z-index:31;border:7px solid transparent;border-top-color:#17364c;opacity:0;visibility:hidden;transform:translateX(-50%);transition:opacity .18s ease,visibility .18s}
+.market-buy-btn.is-disabled:hover::after,.market-buy-btn.is-disabled:focus-visible::after{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.market-buy-btn.is-disabled:hover::before,.market-buy-btn.is-disabled:focus-visible::before{opacity:1;visibility:visible}
+.market-buy-btn.is-disabled[data-countdown-tooltip=""]::after,.market-buy-btn.is-disabled[data-countdown-tooltip=""]::before{display:none}
 .market-request-admin-settings{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft)}
 .market-request-admin-settings>strong{font:700 15px Georgia,serif;color:var(--text)}
 .market-request-admin-settings>small{font-size:12px;line-height:1.5;color:var(--muted)}
@@ -4995,7 +5001,32 @@ prizeResultBackdrop.addEventListener('click', (event) => {
  const localDateString=d=>{const x=new Date(d);if(Number.isNaN(x.getTime()))return '';return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;};
  const formatDateLabel=value=>{if(!value)return '';const d=new Date(`${String(value).slice(0,10)}T12:00:00`);return Number.isNaN(d.getTime())?String(value):`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`;};
  function marketOpenNow(){const now=Date.now(),a=marketSchedule.opens_at?new Date(marketSchedule.opens_at).getTime():NaN,b=marketSchedule.closes_at?new Date(marketSchedule.closes_at).getTime():NaN;return Number.isFinite(a)&&Number.isFinite(b)&&now>=a&&now<=b;}
- function requestState(p){const today=localDateString(new Date()),productDate=String(p.request_available_date||'').slice(0,10),fairDate=marketSchedule.opens_at?localDateString(marketSchedule.opens_at):'';const startDate=[productDate,fairDate].filter(Boolean).sort().slice(-1)[0]||'';const datePassed=!startDate||today>=startDate;const active=!!p.request_enabled&&marketOpenNow()&&datePassed;let label='';if(!active){const dateLabel=startDate?formatDateLabel(startDate):'';label=dateLabel?`Будет доступно ${dateLabel}`:(p.request_enabled?'Будет доступно во время работы ярмарки':'Кнопка пока недоступна');}return {active,label};}
+ function requestStartTimestamp(p){
+  const productDate=String(p.request_available_date||'').slice(0,10);
+  const productTs=productDate?new Date(`${productDate}T00:00:00`).getTime():NaN;
+  const fairTs=marketSchedule.opens_at?new Date(marketSchedule.opens_at).getTime():NaN;
+  const candidates=[productTs,fairTs].filter(Number.isFinite);
+  return candidates.length?Math.max(...candidates):NaN;
+ }
+ function countdownText(target){
+  const ms=Math.max(0,target-Date.now());
+  const total=Math.floor(ms/1000),days=Math.floor(total/86400),hours=Math.floor((total%86400)/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
+  return `До открытия: ${days} дн. ${String(hours).padStart(2,'0')} ч. ${String(minutes).padStart(2,'0')} мин. ${String(seconds).padStart(2,'0')} сек.`;
+ }
+ function requestTooltip(p){
+  if(!p?.request_enabled)return 'Администратор пока не открыл приём заявок.';
+  const target=requestStartTimestamp(p);
+  if(Number.isFinite(target)&&target>Date.now())return `${countdownText(target)}
+Дата: ${formatDateLabel(localDateString(new Date(target)))}`;
+  if(!marketOpenNow()&&marketSchedule.opens_at){
+   const openTs=new Date(marketSchedule.opens_at).getTime();
+   if(Number.isFinite(openTs)&&openTs>Date.now())return `${countdownText(openTs)}
+Ярмарка ещё не открыта.`;
+  }
+  if(!marketOpenNow())return 'Заявки будут доступны в период работы ярмарки.';
+  return 'Кнопка пока недоступна.';
+ }
+ function requestState(p){const target=requestStartTimestamp(p),datePassed=!Number.isFinite(target)||Date.now()>=target;const active=!!p.request_enabled&&marketOpenNow()&&datePassed;return {active,label:requestTooltip(p),target};}
  async function loadMarketSchedule(){if(typeof supabaseClient==='undefined'||!supabaseClient)return;const {data,error}=await supabaseClient.from('site_market_settings').select('timer_enabled,opens_at,closes_at').eq('id',true).maybeSingle();if(!error&&data){marketSchedule={...marketSchedule,...data};render();}}
  function admin(){return Boolean(window.isAdmin || (typeof isAdmin!=='undefined'&&isAdmin));}
  function render(){
@@ -5042,7 +5073,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   </div>`;
   detailBg.classList.add('open');detailBg.setAttribute('aria-hidden','false');
   const applicationBtn=$m('marketBuyBtn');
-  const state=requestState(p);applicationBtn.disabled=!state.active;applicationBtn.classList.toggle('is-disabled',!state.active);applicationBtn.title=state.active?'':state.label;applicationBtn.setAttribute('aria-label',state.active?'Оставить заявку':state.label);if(!state.active)$m('marketBuyBtn').querySelector('.market-buy-label').textContent='Оставить заявку';
+  const state=requestState(p);applicationBtn.disabled=!state.active;applicationBtn.classList.toggle('is-disabled',!state.active);applicationBtn.removeAttribute('title');applicationBtn.dataset.countdownTooltip=state.active?'':state.label;applicationBtn.setAttribute('aria-label',state.active?'Оставить заявку':state.label);if(!state.active)$m('marketBuyBtn').querySelector('.market-buy-label').textContent='Оставить заявку';
   if(state.active)applicationBtn.addEventListener('click',()=>window.open('https://vk.ru/topic-91120784_69118179?offset=0','_blank','noopener,noreferrer'));
   applicationBtn.addEventListener('mouseenter',()=>{
     const layer=applicationBtn.querySelector('.market-fireworks-layer');
@@ -5254,7 +5285,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   supabaseClient.channel('market-opening-live').on('postgres_changes',{event:'*',schema:'public',table:'site_market_settings'},()=>loadMarketSchedule()).subscribe();
  }
  loadProducts();loadMarketSchedule();
- setInterval(()=>{if(detailBg?.classList.contains('open')&&activeProduct){const btn=$m('marketBuyBtn');if(btn){const state=requestState(activeProduct);btn.disabled=!state.active;btn.classList.toggle('is-disabled',!state.active);btn.title=state.active?'':state.label;} }},15000);
+ setInterval(()=>{if(detailBg?.classList.contains('open')&&activeProduct){const btn=$m('marketBuyBtn');if(btn){const state=requestState(activeProduct);btn.disabled=!state.active;btn.classList.toggle('is-disabled',!state.active);btn.dataset.countdownTooltip=state.active?'':state.label;btn.setAttribute('aria-label',state.active?'Оставить заявку':state.label);} }},1000);
 })();
 </script>
 
