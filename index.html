@@ -1271,6 +1271,12 @@ body[data-theme="dark"] .market-window{background:#302a25;color:#f1e8dc;border-c
 .market-detail-stock{font-size:14px;color:var(--muted);margin:14px 0 20px}
 .market-buy-btn{display:block;min-width:180px;margin:20px auto 4px;padding:14px 32px;border:0;border-radius:999px;background:var(--accent);color:var(--button-text,#fff);font-weight:700;font-size:16px;cursor:pointer}
 .market-buy-btn:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.market-buy-btn.is-disabled,.market-buy-btn:disabled{background:linear-gradient(135deg,#596875,#78838c)!important;color:#e1e6e9!important;filter:saturate(.35)!important;opacity:.78!important;cursor:not-allowed!important;transform:none!important;box-shadow:none!important}
+.market-request-admin-settings{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft)}
+.market-request-admin-settings>strong{font:700 15px Georgia,serif;color:var(--text)}
+.market-request-admin-settings>small{font-size:12px;line-height:1.5;color:var(--muted)}
+.market-request-admin-settings input[type=date]{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);color:var(--text);font:inherit}
+
 .market-editor-head{display:flex;align-items:center;justify-content:space-between;padding-right:45px;margin-bottom:18px}
 .market-editor-head h3{font:600 25px Georgia,serif;margin:0}
 .market-editor-form{display:grid;gap:14px}
@@ -3167,6 +3173,13 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
             <label id="marketRemainingField">Осталось<input id="marketProductRemaining" type="number" min="0" step="1" value="0"></label>
           </div>
           <label class="market-visibility-option"><input id="marketProductShowTotalOnly" type="checkbox"> Показывать только общий тираж (без остатка)</label>
+          <label class="market-visibility-option"><input id="marketProductUnlimited" type="checkbox"> Тираж не ограничен (количество участников не ограничено)</label>
+          <section class="market-request-admin-settings" aria-label="Настройки кнопки заявки">
+            <strong>Кнопка «Оставить заявку»</strong>
+            <label class="market-visibility-option"><input id="marketProductRequestEnabled" type="checkbox"> Включить кнопку для этого товара</label>
+            <label>Дата доступности кнопки<input id="marketProductRequestDate" type="date"></label>
+            <small>Кнопка станет активной только после включения здесь и в период работы ярмарки. До этого посетители увидят серую кнопку с датой доступности.</small>
+          </section>
           <label>Цена товара<input id="marketProductPrice" type="text" maxlength="80" placeholder="Например: 150 золотых монет или 5 €"></label>
           <label>Статус товара<select id="marketProductStatus"><option value="available">Доступен</option><option value="sold_out">Закончился</option><option value="coming_soon">Скоро появится</option><option value="temporarily_unavailable">Временно недоступен</option></select></label>
           <div class="market-editor-grid"><label>Отметка товара<input id="marketProductBadge" type="text" maxlength="30" placeholder="Новинка / Эксклюзив"></label><label class="market-visibility-option"><input id="marketProductBadgeVisible" type="checkbox"> Показывать отметку</label></div>
@@ -4977,7 +4990,13 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   {id:6,title:'Награда 6',description:'Скоро здесь появится описание',icon:'🌟',total_quantity:0,remaining_quantity:0,image_size:'medium'}
  ];
  let products=defaults.map(x=>({...x})), activeProduct=null;
+ let marketSchedule={timer_enabled:false,opens_at:null,closes_at:null};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const localDateString=d=>{const x=new Date(d);if(Number.isNaN(x.getTime()))return '';return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;};
+ const formatDateLabel=value=>{if(!value)return '';const d=new Date(`${String(value).slice(0,10)}T12:00:00`);return Number.isNaN(d.getTime())?String(value):`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`;};
+ function marketOpenNow(){const now=Date.now(),a=marketSchedule.opens_at?new Date(marketSchedule.opens_at).getTime():NaN,b=marketSchedule.closes_at?new Date(marketSchedule.closes_at).getTime():NaN;return Number.isFinite(a)&&Number.isFinite(b)&&now>=a&&now<=b;}
+ function requestState(p){const today=localDateString(new Date()),productDate=String(p.request_available_date||'').slice(0,10),fairDate=marketSchedule.opens_at?localDateString(marketSchedule.opens_at):'';const startDate=[productDate,fairDate].filter(Boolean).sort().slice(-1)[0]||'';const datePassed=!startDate||today>=startDate;const active=!!p.request_enabled&&marketOpenNow()&&datePassed;let label='';if(!active){const dateLabel=startDate?formatDateLabel(startDate):'';label=dateLabel?`Будет доступно ${dateLabel}`:(p.request_enabled?'Будет доступно во время работы ярмарки':'Кнопка пока недоступна');}return {active,label};}
+ async function loadMarketSchedule(){if(typeof supabaseClient==='undefined'||!supabaseClient)return;const {data,error}=await supabaseClient.from('site_market_settings').select('timer_enabled,opens_at,closes_at').eq('id',true).maybeSingle();if(!error&&data){marketSchedule={...marketSchedule,...data};render();}}
  function admin(){return Boolean(window.isAdmin || (typeof isAdmin!=='undefined'&&isAdmin));}
  function render(){
   if(adminBar)adminBar.hidden=!admin();
@@ -4988,7 +5007,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
    ${p.badge&&p.badge_visible?`<span class="market-product-badge">${esc(p.badge)}</span>`:''}
    ${p.status&&p.status!=='available'?`<span class="market-product-status">${({sold_out:'Закончился',coming_soon:'Скоро появится',temporarily_unavailable:'Временно недоступен'})[p.status]||''}</span>`:''}
    ${p.price?`<div class="market-price">${esc(p.price)}</div>`:''}
-   ${p.show_quantity!==false?`<div class="market-stock">${p.show_total_only?(Number(p.total_quantity)>0?`Общий тираж: ${Number(p.total_quantity)} шт.`:'Тираж пока не указан'):(Number(p.remaining_quantity)>0?`Осталось: ${Number(p.remaining_quantity)} из ${Number(p.total_quantity)}`:(Number(p.total_quantity)>0?'Тираж закончился':'Тираж пока не указан'))}</div>`:''}
+   ${p.show_quantity!==false?`<div class="market-stock">${p.unlimited_quantity?'Тираж не ограничен':p.show_total_only?(Number(p.total_quantity)>0?`Общий тираж: ${Number(p.total_quantity)} шт.`:'Тираж пока не указан'):(Number(p.remaining_quantity)>0?`Осталось: ${Number(p.remaining_quantity)} из ${Number(p.total_quantity)}`:(Number(p.total_quantity)>0?'Тираж закончился':'Тираж пока не указан'))}</div>`:''}
    ${p.is_visible===false&&admin()?'<span class="market-hidden-label">Скрыто от посетителей</span>':''}
    <div class="market-prize-actions"><button type="button" class="market-view-btn" data-market-view="${p.id}">Посмотреть<span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>${admin()?`<button type="button" class="market-edit-btn" data-market-edit="${p.id}">Изменить</button>`:''}</div>
   </article>`).join('');
@@ -5018,12 +5037,13 @@ prizeResultBackdrop.addEventListener('click', (event) => {
    <h3 id="marketDetailTitle">${esc(p.title)}</h3>
    <div class="market-detail-description">${esc(p.description||'Описание скоро появится')}</div>
    ${p.price?`<div class="market-detail-price">Цена: ${esc(p.price)}</div>`:''}
-   ${p.show_quantity!==false?`<div class="market-detail-stock">${p.show_total_only?(Number(p.total_quantity)>0?`Общий тираж: ${Number(p.total_quantity)} шт.`:'Информация о тираже скоро появится'):(Number(p.total_quantity)>0?`Осталось ${Number(p.remaining_quantity)} из ${Number(p.total_quantity)} шт.`:'Информация о тираже скоро появится')}</div>`:''}
-   <button type="button" class="market-buy-btn" id="marketBuyBtn">Оставить заявку →<span class="market-fireworks-layer" aria-hidden="true"></span></button>
+   ${p.show_quantity!==false?`<div class="market-detail-stock">${p.unlimited_quantity?'Тираж не ограничен':p.show_total_only?(Number(p.total_quantity)>0?`Общий тираж: ${Number(p.total_quantity)} шт.`:'Информация о тираже скоро появится'):(Number(p.total_quantity)>0?`Осталось ${Number(p.remaining_quantity)} из ${Number(p.total_quantity)} шт.`:'Информация о тираже скоро появится')}</div>`:''}
+   <button type="button" class="market-buy-btn" id="marketBuyBtn"><span class="market-buy-label">Оставить заявку →</span><span class="market-fireworks-layer" aria-hidden="true"></span></button>
   </div>`;
   detailBg.classList.add('open');detailBg.setAttribute('aria-hidden','false');
   const applicationBtn=$m('marketBuyBtn');
-  applicationBtn.addEventListener('click',()=>window.open('https://vk.ru/topic-91120784_69118179?offset=0','_blank','noopener,noreferrer'));
+  const state=requestState(p);applicationBtn.disabled=!state.active;applicationBtn.classList.toggle('is-disabled',!state.active);applicationBtn.title=state.active?'':state.label;applicationBtn.setAttribute('aria-label',state.active?'Оставить заявку':state.label);if(!state.active)$m('marketBuyBtn').querySelector('.market-buy-label').textContent='Оставить заявку';
+  if(state.active)applicationBtn.addEventListener('click',()=>window.open('https://vk.ru/topic-91120784_69118179?offset=0','_blank','noopener,noreferrer'));
   applicationBtn.addEventListener('mouseenter',()=>{
     const layer=applicationBtn.querySelector('.market-fireworks-layer');
     if(!layer)return;
@@ -5061,6 +5081,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   const p=isNew?{
    id:null,title:'',description:'',total_quantity:0,remaining_quantity:0,price:'',
    status:'available',badge:'',badge_visible:false,is_visible:true,show_quantity:true,
+   unlimited_quantity:false,request_enabled:false,request_available_date:'',
    image_url:null,image_size:'medium',icon:'🎁'
   }:products.find(x=>Number(x.id)===Number(id));
   if(!p)return;
@@ -5072,7 +5093,11 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   $m('marketProductTotal').value=Number(p.total_quantity)||0;
   $m('marketProductRemaining').value=Number(p.remaining_quantity)||0;
   $m('marketProductShowTotalOnly').checked=!!p.show_total_only;
-  $m('marketRemainingField').hidden=!!p.show_total_only;
+  $m('marketProductUnlimited').checked=!!p.unlimited_quantity;
+  $m('marketProductRequestEnabled').checked=!!p.request_enabled;
+  $m('marketProductRequestDate').value=String(p.request_available_date||'').slice(0,10);
+  $m('marketRemainingField').hidden=!!p.show_total_only||!!p.unlimited_quantity;
+  $m('marketProductTotal').closest('label').hidden=!!p.unlimited_quantity;
   $m('marketProductPrice').value=p.price||'';
   $m('marketProductStatus').value=p.status||'available';
   $m('marketProductBadge').value=p.badge||'';
@@ -5130,7 +5155,11 @@ prizeResultBackdrop.addEventListener('click', (event) => {
  });
  ['marketCropZoom','marketCropX','marketCropY'].forEach(id=>$m(id).addEventListener('input',updateCropPreview));
  $m('marketProductShowTotalOnly').addEventListener('change',e=>{
-  $m('marketRemainingField').hidden=e.target.checked;
+  $m('marketRemainingField').hidden=e.target.checked||$m('marketProductUnlimited').checked;
+ });
+ $m('marketProductUnlimited').addEventListener('change',e=>{
+  $m('marketProductTotal').closest('label').hidden=e.target.checked;
+  $m('marketRemainingField').hidden=e.target.checked||$m('marketProductShowTotalOnly').checked;
  });
  $m('marketProductRemoveImage').addEventListener('change',e=>{
   if(e.target.checked){$m('marketProductImage').value='';cropSourceImage=null;$m('marketCropTools').hidden=true;$m('marketEditorCurrentImage').hidden=true;}
@@ -5141,10 +5170,11 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   let idValue=$m('marketProductId').value.trim();
   let id=idValue?Number(idValue):null;
   let isNew=!idValue;
-  const total=Math.max(0,Math.floor(Number($m('marketProductTotal').value)||0));
+  const unlimited=$m('marketProductUnlimited').checked;
+  const total=unlimited?0:Math.max(0,Math.floor(Number($m('marketProductTotal').value)||0));
   const showTotalOnly=$m('marketProductShowTotalOnly').checked;
-  const remaining=showTotalOnly?Math.max(0,Math.floor(Number(activeProduct?.remaining_quantity)||0)):Math.max(0,Math.floor(Number($m('marketProductRemaining').value)||0));
-  if(!showTotalOnly&&remaining>total){alert('Остаток не может быть больше общего тиража.');return;}
+  const remaining=unlimited?0:(showTotalOnly?Math.max(0,Math.floor(Number(activeProduct?.remaining_quantity)||0)):Math.max(0,Math.floor(Number($m('marketProductRemaining').value)||0)));
+  if(!unlimited&&!showTotalOnly&&remaining>total){alert('Остаток не может быть больше общего тиража.');return;}
   if(typeof supabaseClient==='undefined'||!supabaseClient){alert('Нет подключения к Supabase. Изменения не сохранены.');return;}
   const note=$m('marketEditorNote');
   const submitBtn=$m('marketEditorForm').querySelector('button[type="submit"]');
@@ -5163,6 +5193,9 @@ prizeResultBackdrop.addEventListener('click', (event) => {
    is_visible:$m('marketProductVisible').checked,
    show_quantity:$m('marketProductShowQuantity').checked,
    show_total_only:showTotalOnly,
+   unlimited_quantity:unlimited,
+   request_enabled:$m('marketProductRequestEnabled').checked,
+   request_available_date:$m('marketProductRequestDate').value||null,
    image_size:$m('marketProductImageSize').value,
    updated_at:new Date().toISOString()
   };
@@ -5216,8 +5249,12 @@ prizeResultBackdrop.addEventListener('click', (event) => {
  // Внешняя ссылка заявки не перехватывается внутренней витриной.
  // Re-render when auth status changes or admin logs in.
  window.addEventListener('zgot-auth-updated',render);
- if(typeof supabaseClient!=='undefined'&&supabaseClient){supabaseClient.channel('market-products-live').on('postgres_changes',{event:'*',schema:'public',table:'market_products'},()=>loadProducts()).subscribe();}
- loadProducts();
+ if(typeof supabaseClient!=='undefined'&&supabaseClient){
+  supabaseClient.channel('market-products-live').on('postgres_changes',{event:'*',schema:'public',table:'market_products'},()=>loadProducts()).subscribe();
+  supabaseClient.channel('market-opening-live').on('postgres_changes',{event:'*',schema:'public',table:'site_market_settings'},()=>loadMarketSchedule()).subscribe();
+ }
+ loadProducts();loadMarketSchedule();
+ setInterval(()=>{if(detailBg?.classList.contains('open')&&activeProduct){const btn=$m('marketBuyBtn');if(btn){const state=requestState(activeProduct);btn.disabled=!state.active;btn.classList.toggle('is-disabled',!state.active);btn.title=state.active?'':state.label;} }},15000);
 })();
 </script>
 
