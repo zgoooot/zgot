@@ -8012,3 +8012,86 @@ body.task-modal-open{overflow:hidden}
 
 </body>
 <style id="market-total-only-stock-fix">#marketRemainingField[hidden]{display:none!important}</style>
+
+<style id="market-detail-compact-mobile-only">
+/* Компактная карточка товара на телефонах; стили ПК не затрагиваются. */
+@media (max-width: 650px) {
+  #marketDetailBackdrop {
+    align-items: center !important;
+    justify-content: center !important;
+    padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) !important;
+    overflow-y: auto !important;
+  }
+  #marketDetailBackdrop .market-detail-window {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 520px !important;
+    max-height: calc(100dvh - max(20px, env(safe-area-inset-top)) - max(20px, env(safe-area-inset-bottom))) !important;
+    height: auto !important;
+    padding: 16px 14px 18px !important;
+    border-radius: 18px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+  #marketDetailBackdrop .market-detail-body {
+    padding: 2px 0 0 !important;
+  }
+  #marketDetailBackdrop .market-detail-body > img {
+    display: block !important;
+    width: clamp(145px, 43vw, 205px) !important;
+    height: clamp(145px, 43vw, 205px) !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    margin: 0 auto 10px !important;
+  }
+  #marketDetailBackdrop .market-detail-body .market-prize-art {
+    width: 145px !important;
+    height: 145px !important;
+    min-height: 145px !important;
+    margin: 4px auto 10px !important;
+  }
+  #marketDetailBackdrop .market-detail-body h3 {
+    font-size: clamp(21px, 6vw, 26px) !important;
+    line-height: 1.15 !important;
+    margin: 7px 30px 9px !important;
+    overflow-wrap: anywhere !important;
+  }
+  #marketDetailBackdrop .market-detail-description {
+    font-size: 14px !important;
+    line-height: 1.45 !important;
+    margin: 8px 2px 12px !important;
+  }
+  #marketDetailBackdrop .market-detail-price {
+    font-size: 17px !important;
+    margin: 9px 0 !important;
+  }
+  #marketDetailBackdrop .market-detail-stock {
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+    margin: 8px 0 12px !important;
+  }
+  #marketDetailBackdrop .market-buy-btn {
+    min-height: 44px !important;
+    max-width: 100% !important;
+    padding: 10px 20px !important;
+    font-size: 14px !important;
+    margin: 2px auto 0 !important;
+  }
+  #marketDetailBackdrop .market-detail-close {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    top: 10px !important;
+    right: 10px !important;
+    z-index: 8 !important;
+  }
+}
+@media (max-width: 380px) {
+  #marketDetailBackdrop .market-detail-window { padding: 13px 11px 15px !important; }
+  #marketDetailBackdrop .market-detail-body > img { width: 138px !important; height: 138px !important; }
+  #marketDetailBackdrop .market-detail-body h3 { font-size: 21px !important; }
+}
+</style>
