@@ -3186,7 +3186,7 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
             <select id="marketProductImageSize"><option value="small">Маленький</option><option value="medium" selected>Средний</option><option value="large">Большой</option><option value="full">На всю ширину</option></select>
           </label>
           <div class="market-editor-current-image" id="marketEditorCurrentImage" hidden></div>
-          <p class="market-editor-note" id="marketEditorNote">Изображение до 5 МБ. Поддерживаются JPG, PNG, WebP и GIF.</p>
+          <p class="market-editor-note" id="marketEditorNote">Изображение до 25 МБ. Поддерживаются JPG, PNG, WebP и GIF. Для карточки можно выбрать область кадрирования.</p>
           <div class="market-editor-actions"><button type="button" id="cancelMarketEditor" class="market-secondary-btn">Отмена</button><button type="submit" class="market-primary-btn">Сохранить товар</button></div>
         </form>
       </section>
@@ -5085,7 +5085,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   $m('marketCropZoom').value=1;$m('marketCropX').value=50;$m('marketCropY').value=50;
   $m('marketEditorCurrentImage').hidden=!p.image_url;
   $m('marketEditorCurrentImage').innerHTML=p.image_url?`<div class="market-current-round"><img src="${esc(p.image_url)}" alt="Текущее изображение"></div><small>Текущее изображение</small>`:'';
-  $m('marketEditorNote').textContent=isNew?'Заполните карточку новой награды и сохраните её.':'Изображение до 5 МБ. Поддерживаются JPG, PNG, WebP и GIF.';
+  $m('marketEditorNote').textContent=isNew?'Заполните карточку новой награды и сохраните её.':'Изображение до 25 МБ. Поддерживаются JPG, PNG, WebP и GIF. Для карточки можно выбрать область кадрирования.';
   closeDetail();
   editorBg.classList.add('open');editorBg.setAttribute('aria-hidden','false');
   const editorWindow=editorBg.querySelector('.market-editor-window');
@@ -5105,21 +5105,21 @@ prizeResultBackdrop.addEventListener('click', (event) => {
  function cropSelectedImage(){
   return new Promise((resolve,reject)=>{
    if(!cropSourceImage){resolve(null);return;}
-   const size=512, zoom=Number($m('marketCropZoom').value)||1, x=(Number($m('marketCropX').value)||50)/100, y=(Number($m('marketCropY').value)||50)/100;
+   const size=1600, zoom=Number($m('marketCropZoom').value)||1, x=(Number($m('marketCropX').value)||50)/100, y=(Number($m('marketCropY').value)||50)/100;
    const scale=Math.max(size/cropSourceImage.naturalWidth,size/cropSourceImage.naturalHeight)*zoom;
    const sw=size/scale, sh=size/scale;
    const sx=Math.max(0,Math.min(cropSourceImage.naturalWidth-sw,(cropSourceImage.naturalWidth-sw)*x));
    const sy=Math.max(0,Math.min(cropSourceImage.naturalHeight-sh,(cropSourceImage.naturalHeight-sh)*y));
    const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
    const ctx=canvas.getContext('2d');ctx.drawImage(cropSourceImage,sx,sy,sw,sh,0,0,size,size);
-   canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Не удалось подготовить изображение.')),'image/png',.92);
+   canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Не удалось подготовить изображение.')),'image/png');
   });
  }
  $m('marketProductImage').addEventListener('change',()=>{
   const file=$m('marketProductImage').files?.[0];cropSourceImage=null;
   if(cropObjectUrl)URL.revokeObjectURL(cropObjectUrl);
   if(!file){$m('marketCropTools').hidden=true;return;}
-  if(file.size>5*1024*1024){$m('marketEditorNote').textContent='Файл больше 5 МБ.';$m('marketProductImage').value='';return;}
+  if(file.size>25*1024*1024){$m('marketEditorNote').textContent='Файл больше 25 МБ. Выберите изображение меньшего размера.';$m('marketProductImage').value='';return;}
   cropObjectUrl=URL.createObjectURL(file);
   const img=new Image();
   img.onload=()=>{cropSourceImage=img;$m('marketCropTools').hidden=false;$m('marketCropPreview').src=cropObjectUrl;updateCropPreview();};
@@ -5181,7 +5181,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   let imageUrl=$m('marketProductRemoveImage').checked?null:(current.image_url||activeProduct?.image_url||null);
   const file=$m('marketProductImage').files?.[0];
   if(file){
-   if(file.size>5*1024*1024){note.textContent='Файл больше 5 МБ.';if(submitBtn)submitBtn.disabled=false;return;}
+   if(file.size>25*1024*1024){note.textContent='Файл больше 25 МБ.';if(submitBtn)submitBtn.disabled=false;return;}
    if(!/^image\/(jpeg|png|webp|gif)$/.test(file.type)){note.textContent='Неподдерживаемый формат изображения.';if(submitBtn)submitBtn.disabled=false;return;}
    let uploadBlob=file, contentType=file.type, ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
    if(cropSourceImage){try{uploadBlob=await cropSelectedImage();contentType='image/png';ext='png';}catch(err){note.textContent=err.message;if(submitBtn)submitBtn.disabled=false;return;}}
