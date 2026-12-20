@@ -2556,6 +2556,14 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
 }
 </style>
 
+
+<style id="zgot-market-master-availability-style">
+.market-master-switch{padding:12px 14px;border:1px solid rgba(226,177,104,.48);border-radius:12px;background:rgba(177,111,53,.12);font-weight:850!important}
+.market-master-switch input{accent-color:#d6a65f;width:18px;height:18px}
+.market-master-help{display:block;color:#a9c2d2;font-size:12px;line-height:1.5;margin:-5px 2px 4px}
+#visitMarketBtn.market-is-closed{opacity:.48!important;filter:grayscale(1);cursor:not-allowed!important;pointer-events:none!important}
+#marketSection.market-is-closed .market-opening-status{display:block!important}
+</style>
 </head>
 <body>
 <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
@@ -2901,6 +2909,8 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
     </div>
     <div class="market-opening-admin" id="marketOpeningAdmin" hidden>
       <div class="market-editor-heading"><strong>Управление временем работы ярмарки</strong><button type="button" class="market-editor-close" id="closeMarketOpeningAdmin" aria-label="Закрыть редактор">×</button></div>
+      <label class="market-admin-check market-master-switch"><input type="checkbox" id="marketEnabled" checked> Ярмарка доступна посетителям</label>
+      <small class="market-master-help">Выключи переключатель, чтобы полностью закрыть ярмарку и отключить все заявки. Администраторы по-прежнему смогут управлять товарами.</small>
       <label class="market-admin-check"><input type="checkbox" id="marketTimerEnabled"> Показывать таймер посетителям</label>
       <label class="market-admin-field">Какой таймер показывать посетителям
         <select id="marketTimerMode"><option value="opening">До открытия ярмарки</option><option value="closing">До закрытия ярмарки</option></select>
@@ -4996,11 +5006,11 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   {id:6,title:'Награда 6',description:'Скоро здесь появится описание',icon:'🌟',total_quantity:0,remaining_quantity:0,image_size:'medium'}
  ];
  let products=defaults.map(x=>({...x})), activeProduct=null;
- let marketSchedule={timer_enabled:false,opens_at:null,closes_at:null};
+ let marketSchedule={market_enabled:true,timer_enabled:false,opens_at:null,closes_at:null};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const localDateString=d=>{const x=new Date(d);if(Number.isNaN(x.getTime()))return '';return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;};
  const formatDateLabel=value=>{if(!value)return '';const d=new Date(`${String(value).slice(0,10)}T12:00:00`);return Number.isNaN(d.getTime())?String(value):`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`;};
- function marketOpenNow(){const now=Date.now(),a=marketSchedule.opens_at?new Date(marketSchedule.opens_at).getTime():NaN,b=marketSchedule.closes_at?new Date(marketSchedule.closes_at).getTime():NaN;return Number.isFinite(a)&&Number.isFinite(b)&&now>=a&&now<=b;}
+ function marketOpenNow(){if(marketSchedule.market_enabled===false)return false;const now=Date.now(),a=marketSchedule.opens_at?new Date(marketSchedule.opens_at).getTime():NaN,b=marketSchedule.closes_at?new Date(marketSchedule.closes_at).getTime():NaN;return Number.isFinite(a)&&Number.isFinite(b)&&now>=a&&now<=b;}
  function requestStartTimestamp(p){
   const productDate=String(p.request_available_date||'').slice(0,10);
   const productTs=productDate?new Date(`${productDate}T00:00:00`).getTime():NaN;
@@ -5027,7 +5037,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   return 'Кнопка пока недоступна.';
  }
  function requestState(p){const target=requestStartTimestamp(p),datePassed=!Number.isFinite(target)||Date.now()>=target;const active=!!p.request_enabled&&marketOpenNow()&&datePassed;return {active,label:requestTooltip(p),target};}
- async function loadMarketSchedule(){if(typeof supabaseClient==='undefined'||!supabaseClient)return;const {data,error}=await supabaseClient.from('site_market_settings').select('timer_enabled,opens_at,closes_at').eq('id',true).maybeSingle();if(!error&&data){marketSchedule={...marketSchedule,...data};render();}}
+ async function loadMarketSchedule(){if(typeof supabaseClient==='undefined'||!supabaseClient)return;const {data,error}=await supabaseClient.from('site_market_settings').select('market_enabled,timer_enabled,opens_at,closes_at').eq('id',true).maybeSingle();if(!error&&data){marketSchedule={...marketSchedule,...data};render();}}
  function admin(){return Boolean(window.isAdmin || (typeof isAdmin!=='undefined'&&isAdmin));}
  function render(){
   if(adminBar)adminBar.hidden=!admin();
@@ -6305,7 +6315,7 @@ body.task-modal-open{overflow:hidden}
  const close=document.getElementById('closeMarketBtn');
  let opening=false;
  function openMarket(){
-   if(opening||!visit||!frost||!backdrop)return;
+   if(opening||!visit||!frost||!backdrop||visit.disabled||document.getElementById('marketSection')?.classList.contains('market-is-closed'))return;
    opening=true;
    frost.querySelectorAll('.market-ice-crystal').forEach(node=>node.remove());
    frost.classList.remove('freeze');void frost.offsetWidth;frost.classList.add('freeze');
@@ -6570,7 +6580,7 @@ body.task-modal-open{overflow:hidden}
    rose:{...DEFAULT_STYLE,textColor:'#fff0f6',backgroundColor:'#281522',borderColor:'#f3a9c5',glowColor:'#f28db8',fontSize:15,opacity:84,radius:26,glowStrength:22,animation:'float'},
    minimal:{...DEFAULT_STYLE,textColor:'#e8f3fa',backgroundColor:'#0b2233',borderColor:'#57758a',glowColor:'#57758a',fontSize:14,opacity:92,radius:12,borderWidth:1,glowStrength:0,glowEnabled:false,animation:'none'}
  };
- let cfg={timer_enabled:false,timer_mode:'opening',opens_at:null,closes_at:null,text_glow:false,timer_style:{...DEFAULT_STYLE}};
+ let cfg={market_enabled:true,timer_enabled:false,timer_mode:'opening',opens_at:null,closes_at:null,text_glow:false,timer_style:{...DEFAULT_STYLE}};
  const isSiteAdmin=()=>Boolean(window.isAdmin||(typeof isAdmin!=='undefined'&&isAdmin));
  const db=()=>typeof supabaseClient!=='undefined'?supabaseClient:window.supabaseClient;
  const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number(v)||min));
@@ -6665,6 +6675,12 @@ body.task-modal-open{overflow:hidden}
    const s=normalizedStyle(cfg.timer_style);
    applyStyle(status,s);
    card.classList.toggle('market-text-glow',!!cfg.text_glow);
+   const marketSection=document.getElementById('marketSection');
+   const visitButton=document.getElementById('visitMarketBtn');
+   const closed=cfg.market_enabled===false;
+   marketSection?.classList.toggle('market-is-closed',closed);
+   if(visitButton){visitButton.classList.toggle('market-is-closed',closed);visitButton.disabled=closed;if(visitButton.firstChild&&visitButton.firstChild.nodeType===3)visitButton.firstChild.nodeValue=closed?'Ярмарка временно закрыта ':'Посетить ';}
+   if(closed){status.textContent='Ярмарка временно закрыта';status.hidden=false;return;}
    if(!cfg.timer_enabled){status.hidden=true;return;}
    const now=Date.now(),open=cfg.opens_at?new Date(cfg.opens_at).getTime():null,close=cfg.closes_at?new Date(cfg.closes_at).getTime():null;
    let label='';
@@ -6683,6 +6699,7 @@ body.task-modal-open{overflow:hidden}
    return `${d?d+' д. ':''}${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
  }
  function fill(){
+   $('marketEnabled').checked=cfg.market_enabled!==false;
    $('marketTimerEnabled').checked=!!cfg.timer_enabled;
    $('marketTimerMode').value=cfg.timer_mode||'opening';
    $('marketOpensAt').value=cfg.opens_at?new Date(cfg.opens_at).toISOString().slice(0,16):'';
@@ -6692,7 +6709,7 @@ body.task-modal-open{overflow:hidden}
  }
  async function load(){
    if(!db())return;
-   const {data,error}=await db().from(table).select('timer_enabled,timer_mode,opens_at,closes_at,text_glow').eq('id',true).maybeSingle();
+   const {data,error}=await db().from(table).select('market_enabled,timer_enabled,timer_mode,opens_at,closes_at,text_glow').eq('id',true).maybeSingle();
    if(error){console.warn('Market settings:',error.message);return;}
    if(data)cfg={...cfg,...data};
    // timer_style is introduced by the accompanying SQL migration; load it separately
@@ -6744,7 +6761,7 @@ body.task-modal-open{overflow:hidden}
    }
    const style=getTimerStyleFromControls();
    const payload={
-     id:true,timer_enabled:$('marketTimerEnabled').checked,timer_mode:$('marketTimerMode').value,
+     id:true,market_enabled:$('marketEnabled').checked,timer_enabled:$('marketTimerEnabled').checked,timer_mode:$('marketTimerMode').value,
      opens_at:opens?new Date(opens).toISOString():null,
      closes_at:closes?new Date(closes).toISOString():null,
      text_glow:$('marketTextGlow').checked,timer_style:style,updated_at:new Date().toISOString()
