@@ -3886,7 +3886,7 @@ async function renderAnnouncements(rows){
     const images=Array.isArray(item.image_urls)?item.image_urls:[];
     const size=['small','medium','large'].includes(item.image_size)?item.image_size:'medium';
     const sizeClass=`announcement-images-${size}`;
-    const imageMarkup=images.length?`<div class="announcement-images ${sizeClass}">${images.map(url=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="Изображение к объявлению" loading="lazy"></a>`).join('')}</div>`:'';
+    const imageMarkup=images.length?`<div class="announcement-images ${sizeClass}">${images.map(url=>`<div class="announcement-image-item"><img src="${escapeHtml(url)}" alt="Изображение к объявлению" loading="lazy" decoding="async"></div>`).join('')}</div>`:'';
     const mine=reactionRows.find(r=>String(r.announcement_id)===String(item.id)&&r.visitor_id===visitorId);
     const reactionMarkup=`<div class="announcement-reactions" aria-label="Реакции">${ANNOUNCEMENT_REACTIONS.map(([emoji,label])=>{const count=reactionRows.filter(r=>String(r.announcement_id)===String(item.id)&&r.reaction===emoji).length;return `<button class="announcement-reaction ${mine?.reaction===emoji?'is-selected':''}" type="button" data-announcement-reaction="${escapeHtml(String(item.id))}" data-reaction="${emoji}" aria-pressed="${mine?.reaction===emoji?'true':'false'}" title="${label}"><span>${emoji}</span><span class="reaction-count">${count||''}</span><i class="reaction-butterfly" aria-hidden="true"></i></button>`;}).join('')}</div>`;
     const poll=polls.find(p=>String(p.announcement_id)===String(item.id));
@@ -5949,6 +5949,8 @@ body.task-modal-open{overflow:hidden}
         $('greetingTooltipTitle').style.fontFamily=fontSelect.value;$('greetingTooltipDescription').style.fontFamily=fontSelect.value;
         $('greetingTooltipDescription').style.fontSize=payload.details_font_size+'px';$('greetingTooltipDescription').style.color=payload.details_text_color;
         if(imageUrl){const im=$('greetingTooltip').querySelector('.greeting-tooltip-frame img');if(im)im.src=imageUrl;}
+        detailsCroppedFile=null;
+        $('greetingDetailsImageFile').value='';
         $('greetingDetailsSaveNote').textContent='Изменения сохранены.';
       }catch(err){$('greetingDetailsSaveNote').textContent='Ошибка сохранения: '+err.message;}
       finally{btn.disabled=false;}
@@ -5988,7 +5990,10 @@ body.task-modal-open{overflow:hidden}
     };tick();timerInterval=setInterval(tick,1000);
   }
   function renderSettings(){
-    text('greetingTooltipTitle',settings.title||defaultTitle);text('greetingTooltipDescription',settings.description||defaultDescription);
+    // Текст окна «Подробнее» хранится отдельно от основного описания активности.
+    // Не перезаписываем его общими полями title/description при каждом renderSettings().
+    text('greetingTooltipTitle',settings.details_title||settings.title||defaultTitle);
+    text('greetingTooltipDescription',settings.details_description||settings.description||defaultDescription);
     text('greetingPublicStatus',settings.accepting?(settings.section_open_status||'Приём писем открыт — ждем твоё поздравление!'):(settings.section_closed_status||'Приём писем пока закрыт администрацией.'));
     text('greetingSectionKicker',settings.section_kicker||'✦ ПОЧТА СТРАНЫ ЧУДЕС ✦');
     text('greetingSectionTitle',settings.section_title||'Письма в Страну Чудес');
@@ -8029,6 +8034,10 @@ body.task-modal-open{overflow:hidden}
 }
 </style>
 
+<script>
+/* Android-only compatibility switch. Keep iOS and desktop rendering unchanged. */
+(function(){try{if(/Android/i.test(navigator.userAgent||''))document.documentElement.classList.add('android-device')}catch(e){}})();
+</script>
 </body>
 <style id="market-total-only-stock-fix">#marketRemainingField[hidden]{display:none!important}</style>
 
@@ -8315,4 +8324,23 @@ body.task-modal-open{overflow:hidden}
     height:auto!important;
   }
 }
+
+/* Android touch/scroll stability: avoid accidental image navigation and reduce compositor load */
+.android-device,
+.android-device body{scroll-behavior:auto!important;-webkit-overflow-scrolling:touch}
+.android-device body{background-attachment:scroll!important;touch-action:pan-y}
+.android-device .announcement-images a{pointer-events:none!important}
+.android-device .announcement-image-item{display:block;min-width:0;overflow:hidden;border-radius:10px;touch-action:pan-y}
+.android-device .announcement-image-item img{display:block;width:100%;height:auto;max-height:280px;object-fit:contain;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.android-device .snow-layer,
+.android-device .pointer-butterfly,
+.android-device .help-butterflies,
+.android-device .news-butterflies,
+.android-device .market-detail-floating,
+.android-device .market-detail-float-item{animation:none!important}
+.android-device .snow-layer{display:none!important}
+.android-device body:before,.android-device body:after{position:absolute!important;background-attachment:scroll!important}
+.android-device .modal-backdrop,.android-device .market-detail-backdrop,.android-device .admin-cabinet-backdrop,.android-device .greeting-modal{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.android-device *, .android-device *:before, .android-device *:after{scroll-behavior:auto!important}
+@media(max-width:900px) and (pointer:coarse){html{scroll-behavior:auto!important}.announcement-images a,.announcement-images img{pointer-events:none!important}.announcement-images img{-webkit-user-drag:none}}
 </style>
