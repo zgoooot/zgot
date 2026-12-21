@@ -4128,28 +4128,42 @@ let taskContentByOrb=JSON.parse(JSON.stringify(TASK_CONTENT_DEFAULTS));
 let activeTaskOrbId=null;
 let taskEditorDraft=null;
 function taskContentFor(orbId){return taskContentByOrb[orbId]||TASK_CONTENT_DEFAULTS[orbId];}
-async function loadTaskContent(){
-  if(!supabaseClient)return;
-  const {data,error}=await supabaseClient.from('orb_task_content').select('orb_id,content');
-  if(error){console.warn('Не удалось загрузить тексты испытаний:',error.message);return;}
-  (data||[]).forEach(row=>{
-    if(TASK_CONTENT_DEFAULTS[row.orb_id]&&row.content&&typeof row.content==='object'){
-      const merged={...TASK_CONTENT_DEFAULTS[row.orb_id],...row.content,
-        tasks:Array.isArray(row.content.tasks)?row.content.tasks: TASK_CONTENT_DEFAULTS[row.orb_id].tasks};
-      merged.tasks=merged.tasks.map(task=>{
-        let description=String(task.description||'').trim();
-        const verification=String(task.verification||'').replace(/^\s*(?:📸\s*)?Способ подтверждения\s*:\s*/i,'').trim();
-        // Переносим ранее сохранённое отдельное поле подтверждения в общий текст задания.
-        if(verification&&!description.toLocaleLowerCase().includes(verification.toLocaleLowerCase())){
-          description=[description,'Способ подтверждения:',verification].filter(Boolean).join('\n\n');
-        }
-        const mergedTask={...task,description};
-        delete mergedTask.verification;
-        return mergedTask;
-      });
-      taskContentByOrb[row.orb_id]=merged;
+let taskContentLoadPromise=null;
+let taskContentLoaded=false;
+async function loadTaskContent(force=false){
+  if(!supabaseClient)return false;
+  if(taskContentLoadPromise)return taskContentLoadPromise;
+  if(taskContentLoaded&&!force)return true;
+  const request=(async()=>{
+    const {data,error}=await supabaseClient.from('orb_task_content').select('orb_id,content');
+    if(error){
+      console.warn('Не удалось загрузить тексты испытаний:',error.message);
+      return taskContentLoaded;
     }
-  });
+    (data||[]).forEach(row=>{
+      if(TASK_CONTENT_DEFAULTS[row.orb_id]&&row.content&&typeof row.content==='object'){
+        const merged={...TASK_CONTENT_DEFAULTS[row.orb_id],...row.content,
+          tasks:Array.isArray(row.content.tasks)?row.content.tasks:TASK_CONTENT_DEFAULTS[row.orb_id].tasks};
+        merged.tasks=merged.tasks.map(task=>{
+          let description=String(task.description||'').trim();
+          const verification=String(task.verification||'').replace(/^\s*(?:📸\s*)?Способ подтверждения\s*:\s*/i,'').trim();
+          // Переносим ранее сохранённое отдельное поле подтверждения в общий текст задания.
+          if(verification&&!description.toLocaleLowerCase().includes(verification.toLocaleLowerCase())){
+            description=[description,'Способ подтверждения:',verification].filter(Boolean).join('\n\n');
+          }
+          const mergedTask={...task,description};
+          delete mergedTask.verification;
+          return mergedTask;
+        });
+        taskContentByOrb[row.orb_id]=merged;
+      }
+    });
+    taskContentLoaded=true;
+    return true;
+  })();
+  taskContentLoadPromise=request;
+  try{return await request;}
+  finally{if(taskContentLoadPromise===request)taskContentLoadPromise=null;}
 }
 function renderTaskPanel(orbId){
   const orb=TASK_ORBS.find(item=>item.id===orbId);
@@ -4269,11 +4283,32 @@ $('taskEditorForm').addEventListener('submit',async event=>{
   renderTaskEditor();
   $('taskEditorStatus').textContent='Изменения сохранены.';
 });
-function openTaskModal(orbId){
-  renderTaskPanel(orbId);
+async function openTaskModal(orbId){
+  // Показываем окно сразу, но не выводим временные три задания из шаблона,
+  // пока не получили сохранённый список из Supabase.
+  activeTaskOrbId=orbId;
+  const orb=TASK_ORBS.find(item=>item.id===orbId);
+  if(!orb)return;
+  $('taskOrbTitle').textContent=`Шар «${orb.name}»`;
+  $('taskOrbDescription').textContent='Загружаем задания…';
+  $('taskList').innerHTML='<div class="task-content-loading" role="status">Загружаем все задания шара…</div>';
+  $('taskCompletionReward').hidden=true;
+  $('taskAdminTools').hidden=true;
+  $('taskEditorForm').hidden=true;
   $('taskBackdrop').classList.add('open');
   $('taskBackdrop').setAttribute('aria-hidden','false');
   document.body.classList.add('task-modal-open');
+
+  const loaded=await loadTaskContent(true);
+  // Пользователь мог закрыть окно или открыть другой шар во время загрузки.
+  if(activeTaskOrbId!==orbId||!$('taskBackdrop').classList.contains('open'))return;
+  if(!loaded){
+    $('taskOrbDescription').textContent='Не удалось получить сохранённые задания.';
+    $('taskList').innerHTML='<div class="task-content-error" role="alert"><span>Проверь подключение к интернету и попробуй загрузить задания ещё раз.</span><button type="button" class="task-content-retry">Повторить загрузку</button></div>';
+    $('taskList').querySelector('.task-content-retry')?.addEventListener('click',()=>openTaskModal(orbId));
+    return;
+  }
+  renderTaskPanel(orbId);
 }
 function closeTaskModal(){
   $('taskBackdrop').classList.remove('open');
@@ -8038,6 +8073,35 @@ body.task-modal-open{overflow:hidden}
 /* Android-only compatibility switch. Keep iOS and desktop rendering unchanged. */
 (function(){try{if(/Android/i.test(navigator.userAgent||''))document.documentElement.classList.add('android-device')}catch(e){}})();
 </script>
+
+<style id="android-orb-task-display-fix">
+.task-content-loading,.task-content-error{
+  grid-column:1/-1;min-width:0;padding:22px;border:1px solid rgba(139,199,226,.24);
+  border-radius:14px;background:rgba(5,22,37,.58);color:#c5d9e7;text-align:center;
+  line-height:1.55;font-size:14px
+}
+.task-content-error{display:grid;justify-items:center;gap:12px}
+.task-content-retry{border:1px solid rgba(139,199,226,.4);border-radius:999px;padding:9px 16px;
+  background:linear-gradient(135deg,#24536f,#2f7894);color:#f1f9ff;font-weight:800}
+.android-device .task-window{
+  max-height:calc(100dvh - 16px)!important;max-height:calc(100vh - 16px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important
+}
+.android-device .task-window .task-list{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;
+  grid-auto-rows:auto!important;gap:12px!important;width:100%!important;min-width:0!important
+}
+.android-device .task-window .task-card{
+  display:flex!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  box-sizing:border-box!important;overflow:visible!important
+}
+.android-device .task-window .task-card-description{white-space:pre-line!important;overflow-wrap:anywhere!important;word-break:normal!important}
+.android-device .task-backdrop{align-items:flex-start!important;overflow-x:hidden!important;overflow-y:auto!important;
+  padding:8px!important;-webkit-overflow-scrolling:touch!important}
+.android-device .task-window{margin:auto!important}
+</style>
+
 </body>
 <style id="market-total-only-stock-fix">#marketRemainingField[hidden]{display:none!important}</style>
 
