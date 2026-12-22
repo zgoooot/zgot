@@ -4040,7 +4040,7 @@ $('announcementForm').addEventListener('submit',async event=>{
   for(let i=0;i<files.length;i++){
     const file=files[i];const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
     const path=`${currentUser.id}/${Date.now()}-${i}-${crypto.randomUUID()}.${ext}`;
-    const {error:uploadError}=await supabaseClient.storage.from('site-announcement-images').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
+    const {error:uploadError}=await supabaseClient.storage.from('site-announcement-images').upload(path,file,{cacheControl:'31536000',upsert:false,contentType:file.type});
     if(uploadError){console.error('Announcement image upload failed:',uploadError);$('announcementAdminNote').textContent='Не удалось загрузить изображение. Проверь Storage bucket и SQL-права.';submit.disabled=false;return;}
     const {data:publicData}=supabaseClient.storage.from('site-announcement-images').getPublicUrl(path);if(publicData?.publicUrl)imageUrls.push(publicData.publicUrl);
   }
@@ -5079,7 +5079,7 @@ window.__zgotInvalidateMarketSettings=()=>{window.__zgotMarketSettingsCache=null
  };
  const applyIntro=()=>{
    if(!introBox)return;
-   introBox.innerHTML=(introSettings.image_url?`<img src="${introSettings.image_url}" alt="Иллюстрация к информации о магазине">`:'')+safeIntroHtml(introSettings.html);
+   introBox.innerHTML=(introSettings.image_url?`<img src="${introSettings.image_url}" alt="Иллюстрация к информации о магазине" loading="lazy" decoding="async">`:'')+safeIntroHtml(introSettings.html);
    introBox.style.fontFamily=introSettings.font_family||'Georgia';
    introBox.style.fontSize=(Number(introSettings.font_size)||16)+'px';
    introBox.style.color=introSettings.text_color||'#dceefa';
@@ -5116,7 +5116,7 @@ window.__zgotInvalidateMarketSettings=()=>{window.__zgotMarketSettingsCache=null
      let imageUrl=introSettings.image_url;const file=$m('marketIntroImage').files?.[0];
      if(file){
        const path=`market-header/${crypto.randomUUID()}-${file.name.replace(/[^a-z0-9._-]/gi,'_')}`;
-       const {error:upErr}=await supabaseClient.storage.from('greeting-contest-images').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
+       const {error:upErr}=await supabaseClient.storage.from('greeting-contest-images').upload(path,file,{cacheControl:'31536000',upsert:false,contentType:file.type});
        if(upErr)throw upErr;
        imageUrl=supabaseClient.storage.from('greeting-contest-images').getPublicUrl(path).data.publicUrl;
      }
@@ -5885,7 +5885,7 @@ body.task-modal-open{overflow:hidden}
     if(publicButton)publicButton.hidden=(greetingResults.effects?.showButton===false);
     const box=$('greetingResultsPublic');if(!box)return;
     const fx=greetingResults.effects||{};box.className='greeting-results-content greeting-results-effects'+(fx.glow?' glow':'')+(fx.animate?' animate':'')+(fx.decor?' decor':'');
-    const images=(greetingResults.images||[]).map(im=>`<figure class="greeting-results-image"><img src="${esc(im.url)}" alt="${esc(im.caption||'Изображение к итогам')}" style="object-position:${Number(im.x??50)}% ${Number(im.y??50)}%"><figcaption>${esc(im.caption||'')}</figcaption></figure>`).join('');
+    const images=(greetingResults.images||[]).map(im=>`<figure class="greeting-results-image"><img src="${esc(im.url)}" alt="${esc(im.caption||'Изображение к итогам')}" loading="lazy" decoding="async" style="object-position:${Number(im.x??50)}% ${Number(im.y??50)}%"><figcaption>${esc(im.caption||'')}</figcaption></figure>`).join('');
     const ids=(greetingResults.winner_ids||[]).map(v=>String(v).trim()).filter(Boolean).map(v=>`<div class="greeting-results-winner">${esc(v)}</div>`).join('');
     box.innerHTML=`<h2>Встречаем победителей:</h2><div class="greeting-results-copy">${esc(greetingResults.text||'')}</div>${ids?`<section class="greeting-results-winners"><h3>Победители</h3>${ids}</section>`:''}${images?`<div class="greeting-results-images">${images}</div>`:''}`;
   }
@@ -5921,7 +5921,7 @@ body.task-modal-open{overflow:hidden}
       for(const card of [...box.querySelectorAll('[data-new-image]')]){
         const file=card._file;if(!file)continue;
         const path=`greeting-results/${crypto.randomUUID()}-${file.name.replace(/[^a-z0-9._-]/gi,'_')}`;
-        const {error:upErr}=await supabaseClient.storage.from(bucket).upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});if(upErr)throw upErr;
+        const {error:upErr}=await supabaseClient.storage.from(bucket).upload(path,file,{cacheControl:'31536000',upsert:false,contentType:file.type});if(upErr)throw upErr;
         const url=supabaseClient.storage.from(bucket).getPublicUrl(path).data.publicUrl;
         images.push({url,path,caption:card.querySelector('[data-caption]').value.trim(),x:Number(card.querySelector('[data-x]').value),y:Number(card.querySelector('[data-y]').value)});
       }
@@ -6046,7 +6046,7 @@ body.task-modal-open{overflow:hidden}
       try{
         if(file){
           const path=`activity-details/${crypto.randomUUID()}-${file.name.replace(/[^a-z0-9._-]/gi,'_')}`;
-          const {error:upErr}=await supabaseClient.storage.from(bucket).upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
+          const {error:upErr}=await supabaseClient.storage.from(bucket).upload(path,file,{cacheControl:'31536000',upsert:false,contentType:file.type});
           if(upErr)throw upErr;
           imageUrl=supabaseClient.storage.from(bucket).getPublicUrl(path).data.publicUrl;
         }
@@ -6189,7 +6189,7 @@ body.task-modal-open{overflow:hidden}
       if(!connected()||!admin()){text('greetingBaubleNote','Нет доступа к сохранению оформления.');return;}
       text('greetingBaubleNote','Загружаем изображение шара…');
       const path=`tree-decor/bauble-${slot+1}-${crypto.randomUUID()}.jpg`;
-      const {error:uploadError}=await supabaseClient.storage.from(bucket).upload(path,file,{cacheControl:'3600',upsert:false,contentType:'image/jpeg'});
+      const {error:uploadError}=await supabaseClient.storage.from(bucket).upload(path,file,{cacheControl:'31536000',upsert:false,contentType:'image/jpeg'});
       if(uploadError){text('greetingBaubleNote','Ошибка загрузки: '+uploadError.message);return;}
       const url=supabaseClient.storage.from(bucket).getPublicUrl(path).data?.publicUrl;
       const selected=[...document.querySelectorAll('#greetingGlowPalette input:checked')].map(x=>x.value);
@@ -6222,7 +6222,7 @@ body.task-modal-open{overflow:hidden}
     const btn=$('submitGreeting');btn.disabled=true;btn.textContent='Отправляем…';
     const path=`${social}/${id}/${crypto.randomUUID()}.jpg`;
     try{
-      const {error:upErr}=await supabaseClient.storage.from(bucket).upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});if(upErr)throw upErr;
+      const {error:upErr}=await supabaseClient.storage.from(bucket).upload(path,file,{cacheControl:'31536000',upsert:false,contentType:file.type});if(upErr)throw upErr;
       const {error}=await supabaseClient.from(submissionsTable).insert({social_network:social,social_id:id,category,recipient:$('greetingRecipient').value.trim(),message,image_path:path});
       if(error){await supabaseClient.storage.from(bucket).remove([path]);if(error.code==='23505'||/duplicate|unique/i.test(error.message||''))throw new Error('С этого ID уже отправляли поздравление. Повторная работа не принимается.');throw error;}
       $('greetingSubmissionForm').reset();croppedFile=null;text('greetingMessageCounter','0 / 3000');setNote('Письмо успешно отправлено! Спасибо за участие.');closeModal('greetingFormModal');updateForm();if(admin())await loadAdminSubmissions();
@@ -7230,7 +7230,7 @@ body.task-modal-open{overflow:hidden}
  async function save(){const client=db();if(!client||!admin())return;const note=$('marketOpeningNote');note.textContent='Сохраняем…';const payload={id:true,market_tree_baubles:baubles,market_bauble_glow:glow,section_description:$('marketSectionDescription').value.trim(),updated_at:new Date().toISOString()};const {error}=await client.from('site_market_settings').upsert(payload,{onConflict:'id'});note.textContent=error?'Ошибка: '+error.message:'Настройки ёлки и текста сохранены.';if(!error){$('marketSectionDescriptionText').textContent=payload.section_description;render();}}
  async function ensureCropper(){if(window.Cropper)return;if(!cropperPromise)cropperPromise=new Promise((resolve,reject)=>{if(!document.querySelector('link[data-market-crop-css]')){const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css';l.dataset.marketCropCss='1';document.head.appendChild(l);}const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Не удалось загрузить инструмент кадрирования.'));document.head.appendChild(script);});await cropperPromise;}
  async function beginCrop(file,slot){pendingSlot=slot;pendingFile=file;try{await ensureCropper();const modal=$('marketBaubleCropModal'),img=$('marketBaubleCropImage');modal.hidden=false;img.onload=()=>{if(cropper)cropper.destroy();cropper=new Cropper(img,{viewMode:1,dragMode:'move',aspectRatio:1,autoCropArea:.9,background:false,responsive:true,movable:true,zoomable:true,rotatable:false,scalable:false});};img.src=URL.createObjectURL(file);}catch(e){$('marketOpeningNote').textContent=e.message;}}
- async function applyCrop(){if(!cropper||pendingSlot===null)return;const canvas=cropper.getCroppedCanvas({width:900,height:900,imageSmoothingQuality:'high'});const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));if(!blob)return;const file=new File([blob],`market-bauble-${pendingSlot+1}.jpg`,{type:'image/jpeg'});const client=db();if(!client)return;const note=$('marketOpeningNote');note.textContent='Загружаем изображение…';const path=`market-tree/${Date.now()}-${pendingSlot+1}.jpg`;const {error}=await client.storage.from('greeting-contest-images').upload(path,file,{upsert:true});if(error){note.textContent='Ошибка загрузки: '+error.message;return;}const {data}=client.storage.from('greeting-contest-images').getPublicUrl(path);baubles[pendingSlot]={url:data.publicUrl,path};cropper.destroy();cropper=null;$('marketBaubleCropModal').hidden=true;URL.revokeObjectURL($('marketBaubleCropImage').src);pendingSlot=null;pendingFile=null;render();note.textContent='Изображение обрезано и загружено. Нажми «Сохранить настройки», чтобы опубликовать.';}
+ async function applyCrop(){if(!cropper||pendingSlot===null)return;const canvas=cropper.getCroppedCanvas({width:900,height:900,imageSmoothingQuality:'high'});const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));if(!blob)return;const file=new File([blob],`market-bauble-${pendingSlot+1}.jpg`,{type:'image/jpeg'});const client=db();if(!client)return;const note=$('marketOpeningNote');note.textContent='Загружаем изображение…';const path=`market-tree/${Date.now()}-${pendingSlot+1}.jpg`;const {error}=await client.storage.from('greeting-contest-images').upload(path,file,{upsert:true,cacheControl:'31536000',contentType:file.type});if(error){note.textContent='Ошибка загрузки: '+error.message;return;}const {data}=client.storage.from('greeting-contest-images').getPublicUrl(path);baubles[pendingSlot]={url:data.publicUrl,path};cropper.destroy();cropper=null;$('marketBaubleCropModal').hidden=true;URL.revokeObjectURL($('marketBaubleCropImage').src);pendingSlot=null;pendingFile=null;render();note.textContent='Изображение обрезано и загружено. Нажми «Сохранить настройки», чтобы опубликовать.';}
  document.querySelectorAll('[data-pick]').forEach(btn=>btn.addEventListener('click',()=>{if(admin())$('marketBaubleFile'+btn.dataset.pick).click();}));
  for(let i=1;i<=6;i++)$('marketBaubleFile'+i)?.addEventListener('change',e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(file.size>20*1024*1024){alert('Максимальный размер изображения — 20 МБ.');return;}beginCrop(file,i-1);});
  document.querySelectorAll('[data-reset]').forEach(btn=>btn.addEventListener('click',()=>{if(!admin())return;const i=Number(btn.dataset.reset)-1;baubles[i]=null;render();$('marketOpeningNote').textContent=`Оформление шара ${i+1} сброшено. Нажми «Сохранить настройки», чтобы опубликовать.`;}));
@@ -8012,7 +8012,7 @@ body.task-modal-open{overflow:hidden}
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));if(!blob)return;
    const client=db(),path=`market-fair-extra/${Date.now()}-${Math.random().toString(36).slice(2,9)}.jpg`;
    $('marketOpeningNote').textContent='Загружаем изображение…';
-   const {error}=await client.storage.from(bucket).upload(path,blob,{cacheControl:'3600',upsert:false,contentType:'image/jpeg'});
+   const {error}=await client.storage.from(bucket).upload(path,blob,{cacheControl:'31536000',upsert:false,contentType:'image/jpeg'});
    if(error){$('marketOpeningNote').textContent='Ошибка загрузки: '+error.message;return;}
    imagePath=path;imageUrl=client.storage.from(bucket).getPublicUrl(path).data?.publicUrl||'';
    cropper.destroy();cropper=null;$('marketExtraCropModal').hidden=true;if(pendingObjectUrl){URL.revokeObjectURL(pendingObjectUrl);pendingObjectUrl='';}
