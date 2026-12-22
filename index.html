@@ -6355,7 +6355,9 @@ body.task-modal-open{overflow:hidden}
  const close=document.getElementById('closeMarketBtn');
  let opening=false;
  function openMarket(){
-   if(opening||!visit||!frost||!backdrop||visit.disabled||document.getElementById('marketSection')?.classList.contains('market-is-closed'))return;
+   const adminMode=Boolean(window.isAdmin || (typeof isAdmin!=='undefined'&&isAdmin));
+   const marketClosed=document.getElementById('marketSection')?.classList.contains('market-is-closed');
+   if(opening||!visit||!frost||!backdrop||(!adminMode&&(visit.disabled||marketClosed)))return;
    opening=true;
    frost.querySelectorAll('.market-ice-crystal').forEach(node=>node.remove());
    frost.classList.remove('freeze');void frost.offsetWidth;frost.classList.add('freeze');
@@ -6718,8 +6720,15 @@ body.task-modal-open{overflow:hidden}
    const marketSection=document.getElementById('marketSection');
    const visitButton=document.getElementById('visitMarketBtn');
    const closed=cfg.market_enabled===false;
+   const adminMode=isSiteAdmin();
    marketSection?.classList.toggle('market-is-closed',closed);
-   if(visitButton){visitButton.classList.toggle('market-is-closed',closed);visitButton.disabled=closed;if(visitButton.firstChild&&visitButton.firstChild.nodeType===3)visitButton.firstChild.nodeValue=closed?'Ярмарка временно закрыта ':'Посетить ';}
+   if(visitButton){
+     // При закрытой ярмарке посетители не могут открыть витрину, но администратору
+     // оставляем доступ к каталогу для управления товарами без открытия заявок.
+     visitButton.classList.toggle('market-is-closed',closed&&!adminMode);
+     visitButton.disabled=closed&&!adminMode;
+     if(visitButton.firstChild&&visitButton.firstChild.nodeType===3)visitButton.firstChild.nodeValue=closed?'Ярмарка временно закрыта ':'Посетить ';
+   }
    if(closed){status.textContent='Ярмарка временно закрыта';status.hidden=false;return;}
    if(!cfg.timer_enabled){status.hidden=true;return;}
    const now=Date.now(),open=cfg.opens_at?new Date(cfg.opens_at).getTime():null,close=cfg.closes_at?new Date(cfg.closes_at).getTime():null;
@@ -6764,6 +6773,7 @@ body.task-modal-open{overflow:hidden}
  function syncAdminToggle(){if(toggle)toggle.hidden=!isSiteAdmin();}
  window.addEventListener('zgot-auth-updated',()=>{
    syncAdminToggle();
+   paint();
    if(isSiteAdmin())fill();
  });
  toggle?.addEventListener('click',()=>{
