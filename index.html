@@ -5075,7 +5075,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
  let marketSchedule={market_enabled:true,timer_enabled:false,opens_at:null,closes_at:null};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function productEmoji(p){
-   if(p?.icon)return String(p.icon);
+   // Каталог использует только тематические эмодзи по названию; старые значения icon не учитываем.
    const title=String(p?.title||'').toLowerCase();
    if(title.includes('снеговик'))return '⛄';
    if(title.includes('эльф')||title.includes('санты'))return '🧝';
