@@ -3915,6 +3915,7 @@ async function renderAnnouncements(rows){
   counter.textContent=unread>99?'99+':String(unread);
   counter.hidden=unread===0;
 }
+let latestAnnouncementCreatedAt='';
 async function loadAnnouncements(){
   const list=$('announcementList');
   if(!supabaseClient){
@@ -3928,20 +3929,16 @@ async function loadAnnouncements(){
     list.innerHTML='<div class="announcement-empty">Не удалось загрузить объявления. Возможно, требуется выполнить SQL-настройку уведомлений.</div>';
     return;
   }
+  latestAnnouncementCreatedAt=data?.[0]?.created_at||'';
   try{await renderAnnouncements(data||[]);}catch(renderError){console.error('Announcement rendering failed:',renderError);list.innerHTML='<div class="announcement-empty">Не удалось отобразить публикации. Обновите страницу или проверьте настройки опросов.</div>';return;}
-  try{const visitorId=getAnnouncementVisitorId();const ids=(data||[]).map(x=>x.id);if(ids.length){await supabaseClient.from('site_announcement_views').upsert(ids.map(id=>({announcement_id:id,visitor_id:visitorId})),{onConflict:'announcement_id,visitor_id,view_day',ignoreDuplicates:true});}}catch(viewError){console.warn('Announcement view tracking:',viewError.message||viewError);}
 }
 $('notificationsBtn').addEventListener('click',async()=>{
   $('notificationsBackdrop').classList.add('open');
   await loadAnnouncements();
-  const first=$('announcementList').querySelector('.announcement-date');
-  if(first){
-    const rows=await supabaseClient.from('site_announcements').select('created_at').order('created_at',{ascending:false}).limit(1);
-    if(!rows.error && rows.data?.[0]?.created_at){
-      try{localStorage.setItem('zgot-announcements-seen',rows.data[0].created_at);}catch(error){}
-      $('notificationDot').hidden=true;
-      $('notificationDot').textContent='0';
-    }
+  if(latestAnnouncementCreatedAt){
+    try{localStorage.setItem('zgot-announcements-seen',latestAnnouncementCreatedAt);}catch(error){}
+    $('notificationDot').hidden=true;
+    $('notificationDot').textContent='0';
   }
 });
 $('closeNotifications').addEventListener('click',()=>$('notificationsBackdrop').classList.remove('open'));
@@ -4752,7 +4749,12 @@ async function init(){
     orbScheduleTick=setInterval(()=>{if(Object.keys(orbScheduleState).length)renderOrbs();},60000);
     subscribeRealtime();
     announcementChannel=supabaseClient.channel('site-announcements-live')
-      .on('postgres_changes',{event:'*',schema:'public',table:'site_announcements'},()=>loadAnnouncements())
+      .on('postgres_changes',{event:'*',schema:'public',table:'site_announcements'},()=>{
+        // Не загружаем объявления, реакции и опросы у посетителей,
+        // которые не открывали окно уведомлений.
+        if($('notificationsBackdrop')?.classList.contains('open'))loadAnnouncements();
+        else $('notificationDot').hidden=false;
+      })
       .subscribe();
     supabaseClient.channel('site-exchange-timer-live')
       .on('postgres_changes',{event:'*',schema:'public',table:'site_exchange_timer'},()=>loadExchangeTimer())
