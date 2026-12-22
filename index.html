@@ -3533,15 +3533,17 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function renderOrbs(){
   $('orbs').innerHTML=ORBS.map(o=>{
     const list=records.filter(r=>r.orb===o.id);
-    const schedule=orbScheduleState[o.id]||{};
-    const end=schedule.ends_at?new Date(schedule.ends_at).getTime():NaN;
-    const timerOn=!!schedule.is_enabled&&Number.isFinite(end);
+    const schedule=orbScheduleState[o.id];
+    const scheduleKnown=orbScheduleLoaded&&!!schedule;
+    const end=schedule?.ends_at?new Date(schedule.ends_at).getTime():NaN;
+    const timerOn=!!schedule?.is_enabled&&Number.isFinite(end);
     const remaining=timerOn?Math.max(0,end-Date.now()):0;
     const expired=timerOn&&remaining<=0;
-    const closed=schedule.is_open===false||expired;
+    // Fail closed: missing settings, an incomplete load, or any value other than true means closed.
+    const closed=!scheduleKnown||schedule.is_open!==true||expired;
     const timerText=timerOn?(remaining>0?`${escapeHtml(schedule.label||'До окончания испытаний осталось')}: ${formatOrbCountdown(remaining)}`:'Срок испытаний завершён'):'';
-    const isClosed=schedule.is_open===false||expired;
-    const status=isClosed?orbClosedStyle.text:(timerOn?timerText:'Испытания доступны');
+    const isClosed=closed;
+    const status=!scheduleKnown?'Проверяем доступность…':(isClosed?orbClosedStyle.text:(timerOn?timerText:'Испытания доступны'));
     const closedStyle=isClosed?`style="--orb-closed-color:${orbClosedStyle.color};--orb-closed-glow:${orbClosedStyle.glow}"`:'';
     return `<article class="orb-card" style="--accent:${o.tone}">
       <div class="orb-art"><span class="orb-glint">✧</span><img class="orb-image" src="assets/${o.image}" alt="Шар «${o.name}»"></div>
@@ -4284,11 +4286,19 @@ $('taskEditorForm').addEventListener('submit',async event=>{
   $('taskEditorStatus').textContent='Изменения сохранены.';
 });
 async function openTaskModal(orbId){
-  // Показываем окно сразу, но не выводим временные три задания из шаблона,
-  // пока не получили сохранённый список из Supabase.
-  activeTaskOrbId=orbId;
+  // Re-check the shared administrator setting before every open attempt.
+  // A failed request or a missing row must never grant access.
   const orb=TASK_ORBS.find(item=>item.id===orbId);
   if(!orb)return;
+  const scheduleLoaded=await loadOrbSchedule();
+  const schedule=orbScheduleState[orbId];
+  const end=schedule?.ends_at?new Date(schedule.ends_at).getTime():NaN;
+  const timerExpired=!!schedule?.is_enabled&&Number.isFinite(end)&&end<=Date.now();
+  if(!scheduleLoaded||!schedule||schedule.is_open!==true||timerExpired){
+    setNote('Этот шар пока закрыт. Доступ может открыть только администратор.',true);
+    return;
+  }
+  activeTaskOrbId=orbId;
   $('taskOrbTitle').textContent=`Шар «${orb.name}»`;
   $('taskOrbDescription').textContent='Загружаем задания…';
   $('taskList').innerHTML='<div class="task-content-loading" role="status">Загружаем все задания шара…</div>';
@@ -4572,6 +4582,7 @@ const ORB_CLOSED_PALETTES={
 };
 let orbClosedStyle={text:'Испытания завершены',color:ORB_CLOSED_PALETTES.rose.color,glow:ORB_CLOSED_PALETTES.rose.glow,palette:'rose'};
 let orbScheduleState={};
+let orbScheduleLoaded=false;
 let orbScheduleTick=null;
 async function loadOrbClosedStyle(){
  if(!supabaseClient)return;
@@ -4585,16 +4596,19 @@ async function saveOrbClosedStyle(){
  catch(e){$('orbClosedStyleNote').textContent='Не удалось сохранить: '+(e.message||e);}
 }
 async function loadOrbSchedule(){
- if(!supabaseClient)return;
+ if(!supabaseClient){orbScheduleLoaded=false;orbScheduleState={};renderOrbs();return false;}
  const {data,error}=await supabaseClient.from('site_orb_schedule').select('*');
  if(error){
+  orbScheduleLoaded=false;orbScheduleState={};
   console.warn('Orb schedule load error:',error.message);
   renderOrbs();
-  if(Number(error.status||error.statusCode)===402)setNote('Supabase ограничил запросы проекта из-за превышения лимита. Карточки шаров остаются видимыми, но данные и задания из базы могут не загрузиться.',true);
-  return;
+  if(Number(error.status||error.statusCode)===402)setNote('Supabase ограничил запросы проекта из-за превышения лимита. Доступ к шарам закрыт до восстановления связи с базой.',true);
+  return false;
  }
  orbScheduleState={};(data||[]).forEach(row=>{orbScheduleState[row.orb_id]=row;});
+ orbScheduleLoaded=true;
  renderOrbs();
+ return true;
 }
 async function loadAdminOrbControls(){
  try{
@@ -4603,14 +4617,14 @@ async function loadAdminOrbControls(){
   orbScheduleState={};(data||[]).forEach(row=>{orbScheduleState[row.orb_id]=row;});
   const host=$('adminOrbControls');
   host.innerHTML=ORBS.map(o=>{
-   const x=orbScheduleState[o.id]||{};
+   const x=orbScheduleState[o.id]||{is_open:false};
    const localEnd=x.ends_at?new Date(x.ends_at).toLocaleString('sv-SE',{timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone}).replace(' ','T').slice(0,16):'';
    return `<div class="admin-orb-row" data-orb-row="${o.id}">
     <strong>${escapeHtml(o.name)}</strong>
     <div class="orb-admin-fields"><label><input type="checkbox" data-orb-enabled="${o.id}" ${x.is_enabled?'checked':''}> Показывать таймер</label><input type="text" data-orb-label="${o.id}" maxlength="100" value="${escapeHtml(x.label||'До окончания испытаний осталось')}" aria-label="Подпись таймера"></div>
     <input type="datetime-local" data-orb-end="${o.id}" value="${localEnd}" aria-label="Срок шара ${escapeHtml(o.name)}">
     <button type="button" data-orb-save="${o.id}" aria-label="Сохранить настройки шара ${escapeHtml(o.name)}" title="Сохранить">✓</button>
-    <button type="button" data-orb-toggle="${o.id}" data-open="${x.is_open===false?'0':'1'}">${x.is_open===false?'Открыть шар':'Закрыть шар'}</button>
+    <button type="button" data-orb-toggle="${o.id}" data-open="${x.is_open===true?'1':'0'}">${x.is_open===true?'Закрыть шар':'Открыть шар'}</button>
    </div>`;
   }).join('');
   $('orbClosedText').value=orbClosedStyle.text;$('orbClosedGlow').value=orbClosedStyle.palette;
