@@ -5150,7 +5150,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
  }
  async function loadProducts(){
   if(typeof supabaseClient==='undefined'||!supabaseClient){render();return;}
-  const {data,error}=await supabaseClient.from('market_products').select('*').order('id');
+  const {data,error}=await supabaseClient.from('market_products').select('id,title,description,total_quantity,remaining_quantity,price,status,badge,badge_visible,is_visible,show_quantity,show_total_only,unlimited_quantity,request_enabled,request_available_date,sort_order,icon').order('id');
   if(error){console.warn('Market products could not be loaded:',error.message);render();return;}
   const rows=Array.isArray(data)?data:[];
   const defaultIds=new Set(defaults.map(d=>Number(d.id)));
