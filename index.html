@@ -1121,7 +1121,7 @@ html,body{overscroll-behavior-y:none}
 .top-actions .button-butterflies i:nth-child(3){left:17%;bottom:-13px;--fly-x:-7px;--fly-y:11px;--fly-r:-30deg}
 .top-actions .button-butterflies i:nth-child(4){right:15%;bottom:-12px;--fly-x:9px;--fly-y:9px;--fly-r:30deg}
 .top-actions .button-butterflies i:nth-child(5){left:48%;top:-16px;--fly-x:0px;--fly-y:-17px;--fly-r:8deg}
-.top-actions .music-toggle:hover .button-butterflies i,.top-actions .icon-btn:hover .button-butterflies i,.top-actions #musicToggle:hover .button-butterflies i,.top-actions #helpBtn:hover .button-butterflies i,
+.top-actions .music-toggle:hover .button-butterflies i,.top-actions .icon-btn:hover .button-butterflies i:hover .button-butterflies i,.top-actions #helpBtn:hover .button-butterflies i,
 .top-actions .music-toggle:focus-visible .button-butterflies i,.top-actions .icon-btn:focus-visible .button-butterflies i,.top-actions #helpBtn:focus-visible .button-butterflies i{opacity:1;animation:headerButterfly .95s ease-in-out infinite alternate}
 @keyframes headerButterfly{from{transform:translate(0,3px) scale(.68) rotate(-12deg)}to{transform:translate(var(--fly-x),var(--fly-y)) scale(1) rotate(var(--fly-r))}}
 @media(prefers-reduced-motion:reduce){.top-actions .button-butterflies i{animation:none!important}}
@@ -2577,17 +2577,6 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
     <div><strong>Здесь говорят о тебе | Аватария</strong></div>
 </a>
   <div class="top-actions">
-  <button class="icon-btn notification-toggle" id="notificationsBtn" type="button" aria-label="Открыть новости" title="Новости">
-    <span class="notification-label">Новости 📰</span><i class="notification-dot" id="notificationDot" hidden></i><span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-  </button>
-  <div class="music-hint-anchor">
-    <button class="ghost-btn" id="musicToggle" type="button" aria-label="Открыть настройки музыки" title="Музыка">Музыка 🎵<span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
-    <div class="music-entry-hint" id="musicEntryHint" role="status" aria-live="polite">
-      <button class="music-entry-hint-close" id="closeMusicEntryHint" type="button" aria-label="Закрыть подсказку" title="Закрыть">×</button>
-      <span>Не желаешь прибавить немного праздничного настроения?</span>
-      <i class="music-entry-hint-arrow" aria-hidden="true"></i>
-    </div>
-  </div>
   <button class="ghost-btn" id="helpBtn">Помощь ⁉️<span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
   <button class="ghost-btn admin-access-button" id="adminBtn" type="button">Вход для администратора<span class="admin-hover-emojis" aria-hidden="true"><i>А</i><i>А</i></span></button>
 </div>
@@ -3453,57 +3442,6 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
   </div>
 </div>
 
-  <div class="modal-backdrop" id="notificationsBackdrop"><div class="news-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="modal notifications-modal" role="dialog" aria-modal="true" aria-labelledby="notificationsTitle">
-      <div class="modal-top">
-        <h3 id="notificationsTitle">Новости</h3>
-        <button class="close" id="closeNotifications" type="button" aria-label="Закрыть">×</button>
-      </div>
-      <p class="modal-note">Важные объявления и обращения администрации проекта.</p>
-      <div class="announcement-list" id="announcementList" aria-live="polite">
-        <div class="announcement-empty">Загрузка уведомлений…</div>
-      </div>
-      <form id="announcementForm" class="announcement-form" hidden>
-        <h4 id="announcementFormTitle">Новое обращение для всех посетителей</h4>
-        <label>Заголовок<input id="announcementTitle" maxlength="100" required placeholder="Например, Важная информация"></label>
-        <label>Текст обращения
-          <div class="announcement-editor-tools" aria-label="Форматирование текста">
-            <select id="announcementFont" aria-label="Шрифт"><option value="Georgia">Georgia</option><option value="Arial">Arial</option><option value="Verdana">Verdana</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Times New Roman">Times New Roman</option><option value="Garamond">Garamond</option><option value="Courier New">Courier New</option><option value="system-ui">Системный</option></select>
-            <button type="button" data-editor-command="bold" title="Жирный"><b>B</b></button><button type="button" data-editor-command="italic" title="Курсив"><i>I</i></button><button type="button" data-editor-command="underline" title="Подчёркнутый"><u>U</u></button><button type="button" data-editor-command="formatBlock" data-editor-value="h2" title="Заголовок">H2</button><button type="button" data-editor-command="formatBlock" data-editor-value="h3" title="Подзаголовок">H3</button><button type="button" data-editor-command="insertUnorderedList" title="Маркированный список">• Список</button><button type="button" data-editor-command="removeFormat" title="Убрать оформление">Очистить</button>
-          </div>
-          <div id="announcementEditor" class="announcement-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Напишите сообщение, которое увидят посетители сайта…"></div>
-        </label>
-        <label>Изображения <span class="announcement-file-help">До 10 изображений, JPG, PNG, WebP или GIF. До 5 МБ каждое.</span><input id="announcementImages" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple></label>
-        <label>Размер изображений в публикации<select id="announcementImageSize" class="announcement-image-size"><option value="small">Компактный</option><option value="medium" selected>Средний</option><option value="large">Крупный</option></select></label>
-        <div class="announcement-poll-builder">
-          <label class="poll-enable"><input type="checkbox" id="announcementPollEnabled"> Добавить опрос к публикации</label>
-          <div id="announcementPollFields" hidden>
-            <label>Вопрос опроса<input id="announcementPollQuestion" maxlength="180" placeholder="Например, Какой шар вам понравился больше всего?"></label>
-            <label>Варианты ответов <span class="announcement-file-help">От 2 до 6 вариантов</span></label>
-            <div id="announcementPollOptions" class="poll-option-inputs"><input maxlength="100" placeholder="Вариант 1"><input maxlength="100" placeholder="Вариант 2"></div>
-            <button type="button" class="ghost-btn" id="addPollOption">+ Добавить вариант</button>
-          </div>
-        </div>
-        <div class="announcement-preview" id="announcementImagePreview"></div>
-        <div class="modal-actions"><button class="primary-btn" type="submit" id="publishAnnouncementBtn">Опубликовать</button><button class="ghost-btn" type="button" id="cancelAnnouncementEdit" hidden>Отменить редактирование</button></div>
-        <p class="announcement-admin-note" id="announcementAdminNote" aria-live="polite"></p>
-      </form>
-    </div>
-  </div>
-  <div class="modal-backdrop" id="musicBackdrop">
-    <div class="music-butterflies" aria-hidden="true">
-      <i></i><i></i><i></i><i></i>
-    </div>
-
-    <div class="modal music-modal" role="dialog" aria-modal="true" aria-labelledby="musicTitle">
-      <div class="modal-top"><h3 id="musicTitle">Музыка сайта</h3><button class="close" id="closeMusic" type="button" aria-label="Закрыть">×</button></div>
-      <p class="modal-note">Включите новогоднее музыкальное сопровождение и настройте комфортную громкость.</p>
-      <div class="music-control-row"><span id="musicStateLabel">Музыка выключена</span><button class="music-play-btn" id="musicPlayBtn" type="button">Включить музыку</button></div>
-      <label class="music-volume"><span class="music-volume-line"><strong>Громкость</strong><span id="musicVolumeValue">35%</span></span><input id="musicVolume" type="range" min="0" max="100" value="35" step="1"></label>
-      <p class="music-status" id="musicStatus" aria-live="polite">Музыка будет повторяться автоматически.</p>
-    </div>
-  </div>
-  <audio id="siteMusic" src="assets/jingle-bells-instrumental.mp3" preload="auto" loop></audio>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./config.js"></script>
 <script>
@@ -3832,278 +3770,6 @@ function subscribeRealtime(){
 document.body.dataset.theme='dark';
 const themeMeta=document.querySelector('meta[name="theme-color"]');
 if(themeMeta)themeMeta.content='#071426';
-
-// Общие объявления хранятся в Supabase, чтобы их видели все посетители, а не только один браузер.
-let announcementChannel=null;
-function sanitizeAnnouncementHtml(input){
-  const parser=new DOMParser();const doc=parser.parseFromString(String(input||''),'text/html');
-  const allowed=new Set(['P','BR','STRONG','B','EM','I','U','H2','H3','UL','OL','LI','SPAN','DIV','FONT']);
-  const fonts=new Set(['Georgia','Arial','Verdana','Trebuchet MS','Times New Roman','Garamond','Courier New','system-ui']);
-  function clean(node){
-    if(node.nodeType===Node.TEXT_NODE)return document.createTextNode(node.textContent||'');
-    if(node.nodeType!==Node.ELEMENT_NODE)return document.createDocumentFragment();
-    const tag=node.tagName.toUpperCase();
-    if(!allowed.has(tag)){const fragment=document.createDocumentFragment();[...node.childNodes].forEach(child=>fragment.appendChild(clean(child)));return fragment;}
-    const el=document.createElement(tag==='FONT'?'span':tag.toLowerCase());
-    if(tag==='SPAN'||tag==='FONT'){
-      const font=(node.style.fontFamily||node.getAttribute('face')||'').replace(/["']/g,'').split(',')[0].trim();
-      if(fonts.has(font))el.style.fontFamily=font;
-    }
-    [...node.childNodes].forEach(child=>el.appendChild(clean(child)));return el;
-  }
-  const out=document.createElement('div');[...doc.body.childNodes].forEach(node=>out.appendChild(clean(node)));return out.innerHTML;
-}
-function formatAnnouncementDate(value){
-  const date=new Date(value);
-  return Number.isNaN(date.getTime())?'':date.toLocaleString('ru-RU',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
-}
-function getAnnouncementVisitorId(){
-  const key='zgot-announcement-visitor';
-  let id='';
-  try{id=localStorage.getItem(key)||'';if(!id){id=crypto.randomUUID();localStorage.setItem(key,id);}}catch(error){id=crypto.randomUUID();}
-  return id;
-}
-const ANNOUNCEMENT_REACTIONS=[['😲','Шок'],['❤️','Сердечко'],['🔥','Огонь'],['👍','Палец вверх'],['💔','Разбитое сердце'],['👎','Палец вниз']];
-async function renderAnnouncements(rows){
-  const list=$('announcementList');
-  if(!rows?.length){
-    list.innerHTML='<div class="announcement-empty">Пока нет новых объявлений.</div>';
-    $('notificationDot').hidden=true;
-    $('notificationDot').textContent='';
-    return;
-  }
-  const ids=rows.map(item=>item.id);
-  let reactionRows=[];
-  const {data:reactionData,error:reactionError}=await supabaseClient.from('site_announcement_reactions')
-    .select('announcement_id,visitor_id,reaction').in('announcement_id',ids);
-  if(!reactionError)reactionRows=reactionData||[];
-  const {data:pollData,error:pollError}=await supabaseClient.from('site_announcement_polls').select('id,announcement_id,question,options,closes_at,is_closed').in('announcement_id',ids);
-  const polls=!pollError?(pollData||[]):[];
-  const {data:voteData,error:voteError}=await supabaseClient.from('site_announcement_poll_votes').select('poll_id,visitor_id,option_index').in('poll_id',polls.map(p=>p.id));
-  const votes=!voteError?(voteData||[]):[];
-  const visitorId=getAnnouncementVisitorId();
-  list.innerHTML=rows.map(item=>{
-    const images=Array.isArray(item.image_urls)?item.image_urls:[];
-    const size=['small','medium','large'].includes(item.image_size)?item.image_size:'medium';
-    const sizeClass=`announcement-images-${size}`;
-    const imageMarkup=images.length?`<div class="announcement-images ${sizeClass}">${images.map(url=>`<div class="announcement-image-item"><img src="${escapeHtml(url)}" alt="Изображение к объявлению" loading="lazy" decoding="async"></div>`).join('')}</div>`:'';
-    const mine=reactionRows.find(r=>String(r.announcement_id)===String(item.id)&&r.visitor_id===visitorId);
-    const reactionMarkup=`<div class="announcement-reactions" aria-label="Реакции">${ANNOUNCEMENT_REACTIONS.map(([emoji,label])=>{const count=reactionRows.filter(r=>String(r.announcement_id)===String(item.id)&&r.reaction===emoji).length;return `<button class="announcement-reaction ${mine?.reaction===emoji?'is-selected':''}" type="button" data-announcement-reaction="${escapeHtml(String(item.id))}" data-reaction="${emoji}" aria-pressed="${mine?.reaction===emoji?'true':'false'}" title="${label}"><span>${emoji}</span><span class="reaction-count">${count||''}</span><i class="reaction-butterfly" aria-hidden="true"></i></button>`;}).join('')}</div>`;
-    const poll=polls.find(p=>String(p.announcement_id)===String(item.id));
-    let pollMarkup='';
-    if(poll){
-      const pollVotes=votes.filter(v=>String(v.poll_id)===String(poll.id));
-      const myVote=pollVotes.find(v=>v.visitor_id===visitorId);
-      const total=pollVotes.length;
-      const pollClosed=Boolean(poll.is_closed)||(Boolean(poll.closes_at)&&new Date(poll.closes_at).getTime()<=Date.now());
-      if(myVote||pollClosed){
-        pollMarkup=`<section class="poll-card" data-poll-id="${escapeHtml(String(poll.id))}"><h5>${escapeHtml(poll.question)}</h5><div class="poll-results">${(poll.options||[]).map((option,index)=>{const count=pollVotes.filter(v=>Number(v.option_index)===index).length;const pct=total?Math.round(count/total*100):0;return `<div class="poll-result-row"><span>${escapeHtml(option)}</span><b>${pct}% · ${count}</b><div class="poll-result-track"><i style="width:${pct}%"></i></div></div>`;}).join('')}</div><small class="announcement-date">${pollClosed?'Опрос закрыт · ':''}Всего голосов: ${total}</small></section>`;
-      }else{
-        pollMarkup=`<section class="poll-card" data-poll-id="${escapeHtml(String(poll.id))}"><h5>${escapeHtml(poll.question)}</h5>${(poll.options||[]).map((option,index)=>`<label class="poll-choice"><input type="radio" name="poll-${escapeHtml(String(poll.id))}" value="${index}"><span>${escapeHtml(option)}</span></label>`).join('')}<button type="button" class="poll-vote-btn" data-poll-vote="${escapeHtml(String(poll.id))}">Проголосовать</button><small class="announcement-date">Участников: ${total}</small></section>`;
-      }
-    }
-    const richMessage=sanitizeAnnouncementHtml(item.message);
-    const editMarkup=isAdmin?`<button class="announcement-edit-btn" type="button" data-edit-announcement="${escapeHtml(String(item.id))}">Редактировать</button>`:'';
-    const actions=isAdmin?`<div class="announcement-card-actions">${editMarkup}<button class="announcement-delete-btn" type="button" data-delete-announcement="${escapeHtml(String(item.id))}">Удалить для всех</button></div>`:'';
-    return `<article class="announcement-card">${item.is_pinned?'<div class="announcement-pinned-label">📌 Закреплено</div>':''}<h4>${escapeHtml(item.title)}</h4><div class="announcement-rich-content">${richMessage}</div>${imageMarkup}${pollMarkup}${reactionMarkup}<time class="announcement-date">${escapeHtml(formatAnnouncementDate(item.created_at))}</time>${actions}</article>`;
-  }).join('');
-  const newest=rows[0]?.created_at||'';
-  let seen='';
-  try{seen=localStorage.getItem('zgot-announcements-seen')||'';}catch(error){}
-  const unread=seen?rows.filter(item=>new Date(item.created_at)>new Date(seen)).length:rows.length;
-  const counter=$('notificationDot');
-  counter.textContent=unread>99?'99+':String(unread);
-  counter.hidden=unread===0;
-}
-let latestAnnouncementCreatedAt='';
-async function loadAnnouncements(){
-  const list=$('announcementList');
-  if(!supabaseClient){
-    list.innerHTML='<div class="announcement-empty">Уведомления временно недоступны. Попробуйте обновить страницу позже.</div>';
-    return;
-  }
-  const {data,error}=await supabaseClient.from('site_announcements')
-    .select('id,title,message,image_urls,image_size,created_at,is_pinned,category_id').order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(30);
-  if(error){
-    console.error('site_announcements:',error);
-    list.innerHTML='<div class="announcement-empty">Не удалось загрузить объявления. Возможно, требуется выполнить SQL-настройку уведомлений.</div>';
-    return;
-  }
-  latestAnnouncementCreatedAt=data?.[0]?.created_at||'';
-  try{await renderAnnouncements(data||[]);}catch(renderError){console.error('Announcement rendering failed:',renderError);list.innerHTML='<div class="announcement-empty">Не удалось отобразить публикации. Обновите страницу или проверьте настройки опросов.</div>';return;}
-}
-$('notificationsBtn').addEventListener('click',async()=>{
-  $('notificationsBackdrop').classList.add('open');
-  await loadAnnouncements();
-  if(latestAnnouncementCreatedAt){
-    try{localStorage.setItem('zgot-announcements-seen',latestAnnouncementCreatedAt);}catch(error){}
-    $('notificationDot').hidden=true;
-    $('notificationDot').textContent='0';
-  }
-});
-$('closeNotifications').addEventListener('click',()=>$('notificationsBackdrop').classList.remove('open'));
-$('notificationsBackdrop').addEventListener('click',event=>{
-  if(event.target===$('notificationsBackdrop'))$('notificationsBackdrop').classList.remove('open');
-});
-function updateAnnouncementAdminVisibility(){
-  $('announcementForm').hidden=!isAdmin;
-}
-let editingAnnouncementId=null;
-const announcementEditor=$('announcementEditor');
-function resetAnnouncementEditor(){editingAnnouncementId=null;$('announcementForm').classList.remove('is-editing');$('announcementFormTitle').textContent='Новое обращение для всех посетителей';$('publishAnnouncementBtn').textContent='Опубликовать';$('cancelAnnouncementEdit').hidden=true;$('announcementTitle').value='';announcementEditor.innerHTML='';$('announcementImageSize').value='medium';announcementImageInput.value='';$('announcementImagePreview').innerHTML='';$('announcementPollEnabled').checked=false;$('announcementPollFields').hidden=true;$('announcementPollQuestion').value='';$('announcementPollOptions').innerHTML='<input maxlength="100" placeholder="Вариант 1"><input maxlength="100" placeholder="Вариант 2">';}
-$('announcementForm').addEventListener('click',event=>{
-  const control=event.target.closest('[data-editor-command]');if(!control)return;
-  const command=control.dataset.editorCommand;announcementEditor.focus();
-  if(command==='formatBlock')document.execCommand(command,false,control.dataset.editorValue);else document.execCommand(command,false,null);
-});
-$('announcementFont').addEventListener('change',event=>{announcementEditor.focus();document.execCommand('fontName',false,event.target.value);});
-$('cancelAnnouncementEdit').addEventListener('click',()=>{resetAnnouncementEditor();$('announcementAdminNote').textContent='Редактирование отменено.';});
-const announcementImageInput=$('announcementImages');
-announcementImageInput.addEventListener('change',()=>{
-  const files=Array.from(announcementImageInput.files||[]);
-  const preview=$('announcementImagePreview');
-  preview.innerHTML='';
-  if(files.length>10){announcementImageInput.value='';$('announcementAdminNote').textContent='Можно выбрать не более 10 изображений.';return;}
-  for(const file of files){
-    if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)||file.size>5*1024*1024){
-      announcementImageInput.value='';preview.innerHTML='';$('announcementAdminNote').textContent='Проверьте формат и размер: JPG, PNG, WebP или GIF до 5 МБ.';return;
-    }
-    const img=document.createElement('img');img.alt='Предпросмотр';img.src=URL.createObjectURL(file);preview.appendChild(img);
-  }
-  $('announcementAdminNote').textContent=files.length?`Выбрано изображений: ${files.length} из 10`:'';
-});
-$('announcementList').addEventListener('click',async event=>{
-  const pollButton=event.target.closest('[data-poll-vote]');
-  if(pollButton&&supabaseClient){const pollId=pollButton.dataset.pollVote;const card=pollButton.closest('.poll-card');const choice=card?.querySelector('input[type=radio]:checked');if(!choice){pollButton.textContent='Выберите вариант';return;}pollButton.disabled=true;const {error}=await supabaseClient.from('site_announcement_poll_votes').upsert({poll_id:pollId,visitor_id:getAnnouncementVisitorId(),option_index:Number(choice.value)},{onConflict:'poll_id,visitor_id'});if(error){console.error('Poll vote failed:',error);pollButton.disabled=false;pollButton.textContent='Не удалось проголосовать';return;}await loadAnnouncements();return;}
-  const reactionButton=event.target.closest('[data-announcement-reaction]');
-  if(reactionButton&&supabaseClient){
-    const announcementId=reactionButton.dataset.announcementReaction;
-    const reaction=reactionButton.dataset.reaction;
-    reactionButton.disabled=true;
-    const visitorId=getAnnouncementVisitorId();
-    const {data:existing,error:existingError}=await supabaseClient.from('site_announcement_reactions').select('id,reaction').eq('announcement_id',announcementId).eq('visitor_id',visitorId).maybeSingle();
-    if(existingError){console.error('Reaction lookup failed:',existingError);reactionButton.disabled=false;return;}
-    let result;
-    if(existing?.reaction===reaction){
-      result=await supabaseClient.from('site_announcement_reactions').delete().eq('id',existing.id);
-    }else if(existing){
-      result=await supabaseClient.from('site_announcement_reactions').update({reaction}).eq('id',existing.id);
-    }else{
-      result=await supabaseClient.from('site_announcement_reactions').insert({announcement_id:announcementId,visitor_id:visitorId,reaction});
-    }
-    if(result.error)console.error('Reaction update failed:',result.error);
-    reactionButton.disabled=false;
-    await loadAnnouncements();
-    return;
-  }
-  const editButton=event.target.closest('[data-edit-announcement]');
-  if(editButton&&isAdmin&&supabaseClient){
-    const id=editButton.dataset.editAnnouncement;editButton.disabled=true;
-    const {data:item,error}=await supabaseClient.from('site_announcements').select('id,title,message,image_size').eq('id',id).single();
-    editButton.disabled=false;
-    if(error||!item){$('announcementAdminNote').textContent='Не удалось загрузить объявление для редактирования.';return;}
-    editingAnnouncementId=String(item.id);$('announcementTitle').value=item.title||'';announcementEditor.innerHTML=sanitizeAnnouncementHtml(item.message||'');const pollLookup=await supabaseClient.from('site_announcement_polls').select('question,options').eq('announcement_id',id).maybeSingle();if(pollLookup.data){$('announcementPollEnabled').checked=true;$('announcementPollFields').hidden=false;$('announcementPollQuestion').value=pollLookup.data.question||'';$('announcementPollOptions').innerHTML='';(pollLookup.data.options||[]).forEach((value,index)=>{const input=document.createElement('input');input.maxLength=100;input.placeholder=`Вариант ${index+1}`;input.value=value;$('announcementPollOptions').appendChild(input);});}else{$('announcementPollEnabled').checked=false;$('announcementPollFields').hidden=true;} $('announcementImageSize').value=['small','medium','large'].includes(item.image_size)?item.image_size:'medium';
-    $('announcementFormTitle').textContent='Редактирование опубликованного обращения';$('publishAnnouncementBtn').textContent='Сохранить изменения';$('cancelAnnouncementEdit').hidden=false;$('announcementForm').classList.add('is-editing');$('announcementAdminNote').textContent='Новые изображения можно добавить к уже опубликованным.';$('announcementForm').scrollIntoView({behavior:'smooth',block:'nearest'});return;
-  }
-  const button=event.target.closest('[data-delete-announcement]');
-  if(!button||!isAdmin||!supabaseClient)return;
-  const id=button.dataset.deleteAnnouncement;
-  if(!confirm('Удалить это объявление для всех посетителей сайта? Это действие нельзя отменить.'))return;
-  button.disabled=true;button.textContent='Удаляем…';
-  const {data:announcement,error:readError}=await supabaseClient.from('site_announcements').select('image_urls').eq('id',id).single();
-  if(readError){console.error('Announcement lookup failed:',readError);button.disabled=false;button.textContent='Не удалось удалить';return;}
-  const {error}=await supabaseClient.from('site_announcements').delete().eq('id',id);
-  if(error){console.error('Announcement delete failed:',error);button.disabled=false;button.textContent='Не удалось удалить';return;}
-  const paths=(announcement?.image_urls||[]).map(url=>{try{const marker='/storage/v1/object/public/site-announcement-images/';const at=new URL(url).pathname.indexOf(marker);return at>=0?decodeURIComponent(new URL(url).pathname.slice(at+marker.length)):null;}catch(e){return null;}}).filter(Boolean);
-  if(paths.length){const {error:storageError}=await supabaseClient.storage.from('site-announcement-images').remove(paths);if(storageError)console.warn('Announcement images cleanup failed:',storageError);}
-  await loadAnnouncements();
-});
-$('announcementPollEnabled').addEventListener('change',()=>{$('announcementPollFields').hidden=!$('announcementPollEnabled').checked;});
-$('addPollOption').addEventListener('click',()=>{const box=$('announcementPollOptions');if(box.children.length>=6)return;const input=document.createElement('input');input.maxLength=100;input.placeholder=`Вариант ${box.children.length+1}`;box.appendChild(input);});
-$('announcementForm').addEventListener('submit',async event=>{
-  event.preventDefault();
-  if(!isAdmin||!supabaseClient)return;
-  const title=$('announcementTitle').value.trim();
-  const message=sanitizeAnnouncementHtml(announcementEditor.innerHTML).trim();
-  const files=Array.from(announcementImageInput.files||[]);
-  const submit=$('publishAnnouncementBtn');
-  if(!title||!message||message==='<br>'){$('announcementAdminNote').textContent='Заполните заголовок и текст обращения.';return;}
-  if(files.length>10){$('announcementAdminNote').textContent='Можно прикрепить не более 10 изображений.';return;}
-  const pollEnabled=$('announcementPollEnabled').checked;const pollQuestion=$('announcementPollQuestion').value.trim();const pollOptions=Array.from($('announcementPollOptions').querySelectorAll('input')).map(input=>input.value.trim()).filter(Boolean);if(pollEnabled&&(!pollQuestion||pollOptions.length<2||pollOptions.length>6)){$('announcementAdminNote').textContent='Для опроса укажите вопрос и от 2 до 6 непустых вариантов.';return;}
-  if(editingAnnouncementId){const {data:existingImages}=await supabaseClient.from('site_announcements').select('image_urls').eq('id',editingAnnouncementId).single();if((existingImages?.image_urls||[]).length+files.length>10){$('announcementAdminNote').textContent='В публикации может быть не более 10 изображений с учётом уже добавленных.';return;}}
-  for(const file of files){if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)||file.size>5*1024*1024){$('announcementAdminNote').textContent='Формат или размер одного из файлов не подходит.';return;}}
-  submit.disabled=true;$('announcementAdminNote').textContent=files.length?'Загружаем изображения…':'Сохраняем обращение…';
-  const imageUrls=[];
-  for(let i=0;i<files.length;i++){
-    const file=files[i];const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
-    const path=`${currentUser.id}/${Date.now()}-${i}-${crypto.randomUUID()}.${ext}`;
-    const {error:uploadError}=await supabaseClient.storage.from('site-announcement-images').upload(path,file,{cacheControl:'31536000',upsert:false,contentType:file.type});
-    if(uploadError){console.error('Announcement image upload failed:',uploadError);$('announcementAdminNote').textContent='Не удалось загрузить изображение. Проверь Storage bucket и SQL-права.';submit.disabled=false;return;}
-    const {data:publicData}=supabaseClient.storage.from('site-announcement-images').getPublicUrl(path);if(publicData?.publicUrl)imageUrls.push(publicData.publicUrl);
-  }
-  let result;
-  if(editingAnnouncementId){
-    const {data:old,error:oldError}=await supabaseClient.from('site_announcements').select('image_urls').eq('id',editingAnnouncementId).single();
-    if(oldError){$('announcementAdminNote').textContent='Не удалось получить текущие изображения.';submit.disabled=false;return;}
-    result=await supabaseClient.from('site_announcements').update({title,message,image_urls:[...(old.image_urls||[]),...imageUrls],image_size:$('announcementImageSize').value}).eq('id',editingAnnouncementId);
-  }else{
-    result=await supabaseClient.from('site_announcements').insert({title,message,image_urls:imageUrls,image_size:$('announcementImageSize').value,created_by:currentUser.id}).select('id').single();
-  }
-  submit.disabled=false;
-  if(result.error){console.error('Announcement save failed:',result.error);$('announcementAdminNote').textContent='Не удалось сохранить. Проверьте SQL-права администратора.';return;}
-  const savedAnnouncementId=editingAnnouncementId||result.data?.id;
-  if(pollEnabled){const {error:pollSaveError}=await supabaseClient.from('site_announcement_polls').upsert({announcement_id:savedAnnouncementId,question:pollQuestion,options:pollOptions},{onConflict:'announcement_id'});if(pollSaveError){console.error('Poll save failed:',pollSaveError);$('announcementAdminNote').textContent='Публикация сохранена, но опрос не удалось сохранить. Выполните SQL-настройку опросов.';submit.disabled=false;return;}}
-  else if(editingAnnouncementId){const {error:pollDeleteError}=await supabaseClient.from('site_announcement_polls').delete().eq('announcement_id',savedAnnouncementId);if(pollDeleteError)console.warn('Poll cleanup failed:',pollDeleteError);}
-  const wasEdit=!!editingAnnouncementId;resetAnnouncementEditor();$('announcementAdminNote').textContent=wasEdit?'Изменения опубликованного обращения сохранены.':'Обращение опубликовано и доступно всем посетителям.';await loadAnnouncements();
-});
-
-const siteMusic=$('siteMusic');
-const musicBackdrop=$('musicBackdrop');
-const musicPlayBtn=$('musicPlayBtn');
-const musicVolume=$('musicVolume');
-const savedMusicVolume=localStorage.getItem('zgot-music-volume');
-siteMusic.volume=savedMusicVolume===null?0.35:Math.max(0,Math.min(1,Number(savedMusicVolume)));
-musicVolume.value=Math.round(siteMusic.volume*100);
-$('musicVolumeValue').textContent=musicVolume.value+'%';
-function syncMusicControls(){
-  const playing=!siteMusic.paused;
-  musicPlayBtn.textContent=playing?'Выключить музыку':'Включить музыку';
-  $('musicStateLabel').textContent=playing?'Музыка включена':'Музыка выключена';
-}
-async function startSiteMusic(){
-  try{
-    await siteMusic.play();
-    $('musicStatus').textContent='Музыка воспроизводится и будет повторяться автоматически.';
-    syncMusicControls();
-    return true;
-  }catch(error){
-    const blocked=error?.name==='NotAllowedError';
-    $('musicStatus').textContent=blocked
-      ?'Браузер ограничил автоматический запуск. Музыка включится при первом взаимодействии со страницей.'
-      :'Не удалось загрузить музыку. Проверьте файл assets/jingle-bells-instrumental.mp3.';
-    if(!blocked) console.error('Music playback failed:',error);
-    syncMusicControls();
-    return false;
-  }
-}
-function stopSiteMusic(){siteMusic.pause();syncMusicControls();$('musicStatus').textContent='Музыка выключена.';}
-$('musicToggle').addEventListener('click',()=>{musicBackdrop.classList.add('open');syncMusicControls();});
-$('closeMusicEntryHint').addEventListener('click',()=>{ $('musicEntryHint').hidden=true; });
-$('closeMusic').addEventListener('click',()=>musicBackdrop.classList.remove('open'));
-musicBackdrop.addEventListener('click',e=>{if(e.target===musicBackdrop)musicBackdrop.classList.remove('open');});
-musicPlayBtn.addEventListener('click',()=>{if(siteMusic.paused)startSiteMusic();else stopSiteMusic();});
-musicVolume.addEventListener('input',()=>{
-  const value=Number(musicVolume.value);
-  siteMusic.volume=value/100;
-  $('musicVolumeValue').textContent=value+'%';
-  localStorage.setItem('zgot-music-volume',String(siteMusic.volume));
-});
-siteMusic.addEventListener('play',syncMusicControls);
-siteMusic.addEventListener('pause',syncMusicControls);
-siteMusic.addEventListener('ended',()=>{if(siteMusic.loop)startSiteMusic();else syncMusicControls();});
-syncMusicControls();
-
-// Автозапуск отключён: музыка включается только вручную из музыкального окна.
 
 // Индивидуальные испытания открываются из кнопки «Открыть» соответствующего шара.
 const TASK_ORBS=[
@@ -4748,14 +4414,6 @@ async function init(){
     if(orbScheduleTick)clearInterval(orbScheduleTick);
     orbScheduleTick=setInterval(()=>{if(Object.keys(orbScheduleState).length)renderOrbs();},60000);
     subscribeRealtime();
-    announcementChannel=supabaseClient.channel('site-announcements-live')
-      .on('postgres_changes',{event:'*',schema:'public',table:'site_announcements'},()=>{
-        // Не загружаем объявления, реакции и опросы у посетителей,
-        // которые не открывали окно уведомлений.
-        if($('notificationsBackdrop')?.classList.contains('open'))loadAnnouncements();
-        else $('notificationDot').hidden=false;
-      })
-      .subscribe();
     supabaseClient.channel('site-exchange-timer-live')
       .on('postgres_changes',{event:'*',schema:'public',table:'site_exchange_timer'},()=>loadExchangeTimer())
       .subscribe();
@@ -5431,7 +5089,7 @@ button:hover,.primary-btn:hover,.ghost-btn:hover,.market-visit:hover,.market-vie
  background:linear-gradient(135deg,#2e6c89,#3b91a8)!important;
  box-shadow:0 7px 20px rgba(0,8,20,.3),0 0 16px rgba(98,183,220,.16)!important;
 }
-.top-actions #helpBtn,.top-actions #musicToggle,.top-actions .icon-btn{
+.top-actions #helpBtn,.top-actions .icon-btn{
  background:linear-gradient(135deg,#173a55,#214e6b)!important;color:#eaf6ff!important;border-color:rgba(144,205,232,.3)!important;
 }
 .top-actions #adminLoginBtn,.top-actions #adminBtn{
