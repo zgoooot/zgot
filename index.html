@@ -6773,6 +6773,7 @@ body.task-modal-open{overflow:hidden}
  function syncAdminToggle(){if(toggle)toggle.hidden=!isSiteAdmin();}
  window.addEventListener('zgot-auth-updated',()=>{
    syncAdminToggle();
+   paint();
    if(isSiteAdmin())fill();
  });
  toggle?.addEventListener('click',()=>{
