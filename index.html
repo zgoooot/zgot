@@ -4377,7 +4377,10 @@ function withInitTimeout(promise,ms,label){
     Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});
   });
 }
+let initStarted=false;
 async function init(){
+  if(initStarted)return;
+  initStarted=true;
   makeSnow();
   // Карточки шаров статичны и не должны ждать сеть, Supabase или восстановление сессии.
   render();
@@ -7017,8 +7020,6 @@ body.task-modal-open{overflow:hidden}
   backdrop.insertBefore(layer,backdrop.firstChild);
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
- const obs=new MutationObserver(()=>init());
- if(document.documentElement)obs.observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 
