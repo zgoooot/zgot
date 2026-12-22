@@ -3775,14 +3775,15 @@ function stopAdminPresence(){
   if(adminRosterTimer){clearInterval(adminRosterTimer);adminRosterTimer=null;}
 }
 async function sendAdminHeartbeat(){
-  if(!isAdmin||!supabaseClient)return;
+  if(!isAdmin||!supabaseClient||document.visibilityState!=='visible')return;
   const {error}=await supabaseClient.rpc('touch_site_admin_presence');
   if(error)console.warn('Admin presence heartbeat failed:',error.message);
 }
 function startAdminPresence(){
   stopAdminPresence();
   sendAdminHeartbeat();
-  adminPresenceTimer=setInterval(sendAdminHeartbeat,30000);
+  // Heartbeat только для активной вкладки и раз в 2 минуты вместо 30 секунд.
+  adminPresenceTimer=setInterval(sendAdminHeartbeat,120000);
 }
 async function loadAdminRoster(){
   if(!isAdmin||!supabaseClient)return;
@@ -3795,7 +3796,7 @@ async function loadAdminRoster(){
   const rows=data||[];
   if(!rows.length){list.innerHTML='<p>Пока нет добавленных администраторов.</p>';return;}
   list.innerHTML=rows.map(row=>{
-    const online=!!row.last_seen_at&&(now-new Date(row.last_seen_at).getTime())<90000;
+    const online=!!row.last_seen_at&&(now-new Date(row.last_seen_at).getTime())<180000;
     const own=row.user_id===currentUser?.id;
     const nickname=(row.nickname||'').trim()||'Без никнейма';
     return `<div class="admin-team-member">
