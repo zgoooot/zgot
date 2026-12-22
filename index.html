@@ -4703,7 +4703,7 @@ async function init(){
     startupJobs.forEach((result,index)=>{if(result.status==='rejected')console.warn('Startup task failed:',index,result.reason);});
     if(exchangeTimerInterval)clearInterval(exchangeTimerInterval);
     exchangeTimerInterval=setInterval(renderExchangeTimer,1000);
-    exchangeTimerRefreshInterval=setInterval(()=>loadExchangeTimer().catch(error=>console.warn('Exchange timer refresh failed:',error)),60000);
+    exchangeTimerRefreshInterval=setInterval(()=>loadExchangeTimer().catch(error=>console.warn('Exchange timer refresh failed:',error)),300000);
     if(orbScheduleTick)clearInterval(orbScheduleTick);
     orbScheduleTick=setInterval(()=>{if(Object.keys(orbScheduleState).length)renderOrbs();},60000);
     subscribeRealtime();
@@ -4711,7 +4711,7 @@ async function init(){
       .on('postgres_changes',{event:'*',schema:'public',table:'site_announcements'},()=>loadAnnouncements())
       .subscribe();
     refreshMiracleStatus().catch(error=>console.warn('Miracle status load failed:',error));
-    setInterval(()=>refreshMiracleStatus().catch(error=>console.warn('Miracle status refresh failed:',error)),30000);
+    setInterval(()=>refreshMiracleStatus().catch(error=>console.warn('Miracle status refresh failed:',error)),120000);
   }catch(initError){
     console.error('Site initialization failed:',initError);
     const restricted=Number(initError?.status||initError?.statusCode)===402;
