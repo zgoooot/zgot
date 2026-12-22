@@ -3243,7 +3243,7 @@ body[data-theme="dark"] .admin-cabinet-backdrop .admin-cabinet-window .admin-act
 <!-- Кабинет администратора: доступен только после авторизации -->
 <div class="admin-cabinet-backdrop" id="adminCabinetBackdrop" aria-hidden="true">
  <section class="admin-cabinet-window" role="dialog" aria-modal="true" aria-labelledby="adminCabinetTitle">
-  <div class="admin-cabinet-head"><h2 id="adminCabinetTitle">Кабинет администратора</h2><div class="admin-cabinet-actions"><button type="button" id="adminLogoutBtn">Выйти из панели</button><button class="admin-cabinet-close" id="closeAdminCabinet" type="button" aria-label="Закрыть">×</button></div></div>
+  <div class="admin-cabinet-head"><div><h2 id="adminCabinetTitle">Кабинет администратора</h2><p id="adminSessionIdentity" class="admin-cabinet-note" aria-live="polite"></p></div><div class="admin-cabinet-actions"><button type="button" id="adminLogoutBtn">Выйти из панели</button><button class="admin-cabinet-close" id="closeAdminCabinet" type="button" aria-label="Закрыть">×</button></div></div>
   <article class="admin-support-notice" aria-labelledby="adminSupportTitle">
    <div class="admin-support-editor-toggle-row"><button type="button" id="toggleAdminSupportEditor" class="admin-support-edit-toggle" aria-expanded="false" aria-controls="adminSupportEditor">Редактировать информацию</button></div>
    <div class="admin-support-copy">
@@ -3629,6 +3629,10 @@ function render(){
   renderOrbs();renderRows();renderStats();
   $('adminBtn').hidden=false;
   $('adminBtn').firstChild.textContent=isAdmin?'Кабинет администратора':'Вход для администратора';
+  const identity=$('adminSessionIdentity');
+  if(identity)identity.textContent=isAdmin&&currentUser
+    ?'Вы вошли как: '+(currentUser.email||'почта не указана')+' · UID: '+currentUser.id.slice(0,8)+'…'
+    :'';
   if(isAdmin) renderAdminScoreStats();
   if($('announcementForm'))$('announcementForm').hidden=!isAdmin;
 }
@@ -3687,26 +3691,46 @@ async function addRecord(payload){
   if(error){alert('Не удалось добавить участника: '+error.message);return;}
   await loadRecords();
 }
+let sessionUpdateUserId=undefined;
+let sessionUpdatePromise=null;
 async function updateSession(session){
-  currentUser=session?.user||null;
+  const nextUser=session?.user||null;
+  const nextUserId=nextUser?.id||null;
+  // SIGNED_IN обрабатывается и здесь, и в onAuthStateChange. Не запускаем
+  // повторную проверку прав и повторную загрузку записей для того же пользователя.
+  if(nextUserId===sessionUpdateUserId){
+    if(sessionUpdatePromise)return sessionUpdatePromise;
+    return;
+  }
+  sessionUpdateUserId=nextUserId;
+  currentUser=nextUser;
   isAdmin=false;
   stopAdminPresence();
-  if(currentUser && supabaseClient){
-    try{
-      const {data,error}=await supabaseClient.rpc('is_site_admin');
-      if(error)throw error;
-      isAdmin=data===true;
-    }catch(err){
-      console.error('Admin permission check failed:',err);
-      setNote('Не удалось проверить права администратора. Проверь SQL-миграцию команды.',true);
+  const task=(async()=>{
+    let nextIsAdmin=false;
+    if(nextUser && supabaseClient){
+      try{
+        const {data,error}=await supabaseClient.rpc('is_site_admin');
+        if(error)throw error;
+        nextIsAdmin=data===true;
+      }catch(err){
+        console.error('Admin permission check failed:',err);
+        setNote('Не удалось проверить права администратора. Проверь SQL-миграцию команды.',true);
+      }
     }
-  }
-  render();
-  window.dispatchEvent(new Event('zgot-auth-updated'));
-  if(configured)await loadRecords();
-  if($('tasksAdminNote')) $('tasksAdminNote').hidden=!isAdmin;
-  if($('taskAdminTools')) $('taskAdminTools').hidden=!isAdmin;
-  if(isAdmin)startAdminPresence();
+    // Если за время запроса пользователь сменился, устаревший результат не применяем.
+    if(sessionUpdateUserId!==nextUserId)return;
+    isAdmin=nextIsAdmin;
+    render();
+    window.dispatchEvent(new Event('zgot-auth-updated'));
+    if(configured)await loadRecords();
+    if($('tasksAdminNote'))$('tasksAdminNote').hidden=!isAdmin;
+    if($('taskAdminTools'))$('taskAdminTools').hidden=!isAdmin;
+    if(isAdmin)startAdminPresence();
+  })();
+  sessionUpdatePromise=task;
+  try{await task;}
+  finally{if(sessionUpdatePromise===task)sessionUpdatePromise=null;}
 }
 function stopAdminPresence(){
   if(adminPresenceTimer){clearInterval(adminPresenceTimer);adminPresenceTimer=null;}
