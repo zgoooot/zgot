@@ -4745,19 +4745,21 @@ async function init(){
     startupJobs.forEach((result,index)=>{if(result.status==='rejected')console.warn('Startup task failed:',index,result.reason);});
     if(exchangeTimerInterval)clearInterval(exchangeTimerInterval);
     exchangeTimerInterval=setInterval(renderExchangeTimer,1000);
-    exchangeTimerRefreshInterval=setInterval(()=>{
-      if(document.visibilityState==='visible')loadExchangeTimer().catch(error=>console.warn('Exchange timer refresh failed:',error));
-    },900000);
+    // Таймер обновляется при первом открытии, возвращении на вкладку и через Realtime.
+    // Постоянный polling каждые 15 минут удалён, чтобы не создавать лишние API/OPTIONS-запросы.
     if(orbScheduleTick)clearInterval(orbScheduleTick);
     orbScheduleTick=setInterval(()=>{if(Object.keys(orbScheduleState).length)renderOrbs();},60000);
     subscribeRealtime();
     announcementChannel=supabaseClient.channel('site-announcements-live')
       .on('postgres_changes',{event:'*',schema:'public',table:'site_announcements'},()=>loadAnnouncements())
       .subscribe();
+    supabaseClient.channel('site-exchange-timer-live')
+      .on('postgres_changes',{event:'*',schema:'public',table:'site_exchange_timer'},()=>loadExchangeTimer())
+      .subscribe();
     refreshMiracleStatus().catch(error=>console.warn('Miracle status load failed:',error));
     setInterval(()=>{
       if(document.visibilityState==='visible')refreshMiracleStatus().catch(error=>console.warn('Miracle status refresh failed:',error));
-    },300000);
+    },900000); // 15 минут вместо 5: в 3 раза меньше фоновых запросов.
     // После возврата на вкладку обновляем оба публичных статуса один раз.
     document.addEventListener('visibilitychange',()=>{
       if(document.visibilityState!=='visible')return;
