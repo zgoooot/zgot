@@ -87,6 +87,7 @@ h1{font:500 clamp(34px,5vw,58px)/1.05 Georgia,serif;margin:14px 0 12px;letter-sp
 .orb-card{--accent:var(--red);background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s;position:relative}
 .orb-card:hover{transform:translateY(-5px);box-shadow:0 22px 50px rgba(87,67,48,.15)}
 .orb-card:nth-child(2){--accent:var(--gold)}.orb-card:nth-child(3){--accent:var(--peach)}.orb-card:nth-child(4){--accent:var(--blue)}.orb-card:nth-child(5){--accent:var(--green)}
+.orb-image-fallback{display:grid;place-items:center;width:100%;height:100%;min-height:145px;font-size:clamp(72px,12vw,120px);background:radial-gradient(circle,rgba(160,218,238,.18),rgba(8,28,47,.35));}
 .orb-art{height:245px;display:grid;place-items:center;position:relative;overflow:hidden;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 34%,#f5eee4),color-mix(in srgb,var(--accent) 18%,#fff))}
 .orb-art:before{content:none}
 .orb-art:after{content:none}
@@ -3550,6 +3551,10 @@ function renderOrbs(){
       <div class="orb-bottom"><button class="view-btn market-view-btn" data-view="${o.id}" ${closed?'disabled aria-disabled="true"':''}>${closed?'Недоступен':'Открыть →'}<span class="button-butterflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button></div>
     </article>`;
   }).join('');
+  $('orbs').querySelectorAll('.orb-image').forEach(img=>img.addEventListener('error',()=>{
+    const art=img.closest('.orb-art');if(!art||art.querySelector('.orb-image-fallback'))return;
+    img.hidden=true;const fallback=document.createElement('span');fallback.className='orb-image-fallback';fallback.setAttribute('aria-hidden','true');fallback.textContent='🔮';art.appendChild(fallback);
+  },{once:true}));
   $('orbs').querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
     if(b.disabled)return;
     openTaskModal(b.dataset.view);
@@ -4122,6 +4127,7 @@ let taskEditorDraft=null;
 function taskContentFor(orbId){return taskContentByOrb[orbId]||TASK_CONTENT_DEFAULTS[orbId];}
 let taskContentLoadPromise=null;
 let taskContentLoaded=false;
+let taskContentLoadError=null;
 async function loadTaskContent(force=false){
   if(!supabaseClient)return false;
   if(taskContentLoadPromise)return taskContentLoadPromise;
@@ -4129,9 +4135,11 @@ async function loadTaskContent(force=false){
   const request=(async()=>{
     const {data,error}=await supabaseClient.from('orb_task_content').select('orb_id,content');
     if(error){
+      taskContentLoadError=error;
       console.warn('Не удалось загрузить тексты испытаний:',error.message);
       return taskContentLoaded;
     }
+    taskContentLoadError=null;
     (data||[]).forEach(row=>{
       if(TASK_CONTENT_DEFAULTS[row.orb_id]&&row.content&&typeof row.content==='object'){
         const merged={...TASK_CONTENT_DEFAULTS[row.orb_id],...row.content,
@@ -4296,8 +4304,15 @@ async function openTaskModal(orbId){
   if(activeTaskOrbId!==orbId||!$('taskBackdrop').classList.contains('open'))return;
   if(!loaded){
     $('taskOrbDescription').textContent='Не удалось получить сохранённые задания.';
-    $('taskList').innerHTML='<div class="task-content-error" role="alert"><span>Проверь подключение к интернету и попробуй загрузить задания ещё раз.</span><button type="button" class="task-content-retry">Повторить загрузку</button></div>';
-    $('taskList').querySelector('.task-content-retry')?.addEventListener('click',()=>openTaskModal(orbId));
+    const quotaBlocked=Number(taskContentLoadError?.status||taskContentLoadError?.statusCode)===402;
+    const message=quotaBlocked
+      ?'Supabase ограничил запросы проекта из-за превышения лимита. Администратору нужно проверить Usage и снять ограничение.'
+      :'Не удалось получить задания из общей базы. Проверь подключение и попробуй ещё раз.';
+    const box=document.createElement('div');box.className='task-content-error';box.setAttribute('role','alert');
+    const span=document.createElement('span');span.textContent=message;
+    const retry=document.createElement('button');retry.type='button';retry.className='task-content-retry';retry.textContent='Повторить загрузку';
+    box.append(span,retry);$('taskList').replaceChildren(box);
+    retry.addEventListener('click',()=>openTaskModal(orbId));
     return;
   }
   renderTaskPanel(orbId);
@@ -4415,6 +4430,8 @@ function explainSupabaseAuthError(error){
   const message=String(error?.message||'Неизвестная ошибка');
   const code=String(error?.code||'').toLowerCase();
   const normalized=(code+' '+message).toLowerCase();
+  if(Number(error?.status||error?.statusCode)===402 || /exceed(?:ed|ing)?[_ -](?:cached[_ -])?egress[_ -]quota|organization.*restricted|payment required/i.test(normalized))
+    return 'Supabase временно ограничил API проекта из-за превышения лимита использования. Вход администраторов и загрузка заданий не заработают, пока ограничение не будет снято. Проверь Usage и статус HTTP в Logs Supabase.';
   if(normalized.includes('invalid login credentials')||code==='invalid_credentials')
     return 'Supabase не принял сочетание почты и пароля. Проверь адрес, пароль и то, что аккаунт создан именно в подключённом проекте.';
   if(normalized.includes('email not confirmed')||normalized.includes('email_not_confirmed'))
@@ -4570,7 +4587,12 @@ async function saveOrbClosedStyle(){
 async function loadOrbSchedule(){
  if(!supabaseClient)return;
  const {data,error}=await supabaseClient.from('site_orb_schedule').select('*');
- if(error){console.warn('Orb schedule load error:',error.message);return;}
+ if(error){
+  console.warn('Orb schedule load error:',error.message);
+  renderOrbs();
+  if(Number(error.status||error.statusCode)===402)setNote('Supabase ограничил запросы проекта из-за превышения лимита. Карточки шаров остаются видимыми, но данные и задания из базы могут не загрузиться.',true);
+  return;
+ }
  orbScheduleState={};(data||[]).forEach(row=>{orbScheduleState[row.orb_id]=row;});
  renderOrbs();
 }
@@ -4678,7 +4700,10 @@ async function init(){
     setInterval(()=>refreshMiracleStatus().catch(error=>console.warn('Miracle status refresh failed:',error)),30000);
   }catch(initError){
     console.error('Site initialization failed:',initError);
-    setNote('Ошибка подключения к Supabase: '+(initError.message||initError)+'. Карточки шаров остаются доступными для просмотра.',true);
+    const restricted=Number(initError?.status||initError?.statusCode)===402;
+    setNote(restricted
+      ?'Supabase ограничил API проекта из-за превышения лимита использования. Проверь организацию в Usage и HTTP 402 в Logs.'
+      :'Ошибка подключения к Supabase: '+(initError.message||initError)+'. Карточки шаров остаются доступными для просмотра.',true);
     render();
   }
 }
@@ -5035,6 +5060,32 @@ prizeResultBackdrop.addEventListener('click', (event) => {
  let products=defaults.map(x=>({...x})), activeProduct=null;
  let marketSchedule={market_enabled:true,timer_enabled:false,opens_at:null,closes_at:null};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function productEmoji(p){
+   if(p?.icon)return String(p.icon);
+   const title=String(p?.title||'').toLowerCase();
+   if(title.includes('снеговик'))return '⛄';
+   if(title.includes('эльф')||title.includes('санты'))return '🧝';
+   if(title.includes('прянич')||title.includes('домик'))return '🏠';
+   if(title.includes('замок')||title.includes('ледян')||title.includes('снежн'))return '❄️';
+   if(title.includes('фейерверк'))return '🎆';
+   if(title.includes('ёл')||title.includes('елк')||title.includes('гирлянд')||title.includes('верхушк'))return '🎄';
+   if(title.includes('граффити'))return '🎨';
+   if(title.includes('качел'))return '🎠';
+   if(title.includes('камин'))return '🔥';
+   if(title.includes('ожерел')||title.includes('жемчуж'))return '📿';
+   if(title.includes('пианино'))return '🎹';
+   if(title.includes('диван'))return '🛋️';
+   if(title.includes('окно'))return '🪟';
+   if(title.includes('футбол')||title.includes('пижам')||title.includes('одежд'))return '👕';
+   if(title.includes('gold')||title.includes('голд'))return '🪙';
+   if(title.includes('silver')||title.includes('сильвер'))return '🥈';
+   if(title.includes('фотопл')||title.includes('фото'))return '📷';
+   if(title.includes('мишен'))return '🎯';
+   if(title.includes('авапак')||title.includes('игрушк'))return '🧸';
+   if(title.includes('шар'))return '🔮';
+   if(title.includes('подар')||title.includes('мастерск'))return '🎁';
+   return '🎁';
+  }
  const localDateString=d=>{const x=new Date(d);if(Number.isNaN(x.getTime()))return '';return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;};
  const formatDateLabel=value=>{if(!value)return '';const d=new Date(`${String(value).slice(0,10)}T12:00:00`);return Number.isNaN(d.getTime())?String(value):`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`;};
  function marketOpenNow(){if(marketSchedule.market_enabled===false)return false;const now=Date.now(),a=marketSchedule.opens_at?new Date(marketSchedule.opens_at).getTime():NaN,b=marketSchedule.closes_at?new Date(marketSchedule.closes_at).getTime():NaN;return Number.isFinite(a)&&Number.isFinite(b)&&now>=a&&now<=b;}
@@ -5180,7 +5231,7 @@ prizeResultBackdrop.addEventListener('click', (event) => {
   const editorWindow=editorBg.querySelector('.market-editor-window');
   if(editorWindow)editorWindow.scrollTop=0;
  }
- function closeEditor(){editorBg.classList.remove('open');editorBg.setAttribute('aria-hidden','true');cropSourceImage=null;if(cropObjectUrl){URL.revokeObjectURL(cropObjectUrl);cropObjectUrl=null;}}
+ function closeEditor(){editorBg.classList.remove('open');editorBg.setAttribute('aria-hidden','true');}
 
  $m('marketProductShowTotalOnly').addEventListener('change',e=>{
   $m('marketRemainingField').hidden=e.target.checked||$m('marketProductUnlimited').checked;
@@ -5723,32 +5774,6 @@ body.task-modal-open{overflow:hidden}
   const connected=()=>Boolean(window.supabase&&typeof supabaseClient!=='undefined'&&supabaseClient);
   const admin=()=>Boolean(typeof isAdmin!=='undefined'&&isAdmin);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function productEmoji(p){
-   if(p?.icon)return String(p.icon);
-   const title=String(p?.title||'').toLowerCase();
-   if(title.includes('снеговик'))return '⛄';
-   if(title.includes('эльф')||title.includes('санты'))return '🧝';
-   if(title.includes('прянич')||title.includes('домик'))return '🏠';
-   if(title.includes('замок')||title.includes('ледян')||title.includes('снежн'))return '❄️';
-   if(title.includes('фейерверк'))return '🎆';
-   if(title.includes('ёл')||title.includes('елк')||title.includes('гирлянд')||title.includes('верхушк'))return '🎄';
-   if(title.includes('граффити'))return '🎨';
-   if(title.includes('качел'))return '🎠';
-   if(title.includes('камин'))return '🔥';
-   if(title.includes('ожерел')||title.includes('жемчуж'))return '📿';
-   if(title.includes('пианино'))return '🎹';
-   if(title.includes('диван'))return '🛋️';
-   if(title.includes('окно'))return '🪟';
-   if(title.includes('футбол')||title.includes('пижам')||title.includes('одежд'))return '👕';
-   if(title.includes('gold')||title.includes('голд'))return '🪙';
-   if(title.includes('silver')||title.includes('сильвер'))return '🥈';
-   if(title.includes('фотопл')||title.includes('фото'))return '📷';
-   if(title.includes('мишен'))return '🎯';
-   if(title.includes('авапак')||title.includes('игрушк'))return '🧸';
-   if(title.includes('шар'))return '🔮';
-   if(title.includes('подар')||title.includes('мастерск'))return '🎁';
-   return '🎁';
-  }
   const text=(id,v)=>{if($(id))$(id).textContent=v;};
   const modal=(id,title,content,wide=false)=>{
     let el=$(id);
