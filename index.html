@@ -4526,7 +4526,7 @@ function renderExchangeTimer(){
 }
 async function loadExchangeTimer(fillAdmin=false){
  if(!supabaseClient)return;
- const {data,error}=await supabaseClient.from('site_exchange_timer').select('*').eq('id',1).maybeSingle();
+ const {data,error}=await supabaseClient.from('site_exchange_timer').select('id,label,ends_at,is_enabled').eq('id',1).maybeSingle();
  if(error){console.warn('Exchange timer load error:',error.message);return;}
  exchangeTimerConfig=data||{id:1,label:'До окончания обмена билетами осталось',ends_at:null,is_enabled:false};
  renderExchangeTimer();
@@ -4548,10 +4548,17 @@ $('hideExchangeTimer')?.addEventListener('click',async()=>{
  $('exchangeTimerAdminNote').textContent=error?'Не удалось скрыть: '+error.message:'Таймер скрыт от посетителей.';
  if(!error){exchangeTimerConfig=payload;renderExchangeTimer();$('exchangeTimerEnabled').checked=false;}
 });
+let siteVisitCountPromise=null;
 async function countSiteVisit(){
- if(!supabaseClient)return;
- const {error}=await supabaseClient.from('site_visits').insert({});
- if(error)console.warn('Site visit was not counted:',error.message);
+ if(!supabaseClient||siteVisitCountPromise)return siteVisitCountPromise;
+ const key='zgot-visit-counted-v1';
+ try{if(sessionStorage.getItem(key)==='1')return;}catch(e){}
+ siteVisitCountPromise=(async()=>{
+  const {error}=await supabaseClient.from('site_visits').insert({});
+  if(error){console.warn('Site visit was not counted:',error.message);return;}
+  try{sessionStorage.setItem(key,'1');}catch(e){}
+ })();
+ try{await siteVisitCountPromise;}finally{siteVisitCountPromise=null;}
 }
 
 // Дополнительные инструменты администратора. Все запросы выполняются только после проверки isAdmin.
@@ -4574,8 +4581,41 @@ async function findAdminDuplicates(){
 async function checkAdminIntegrity(){
  try{adminOnly();const bad=records.filter(r=>!r.id||!String(r.id).trim()||!Number.isInteger(Number(r.tickets))||Number(r.tickets)<0||!orbById(r.orb));const dup=new Map();records.forEach(r=>{const k=r.social+'|'+r.id;if(!dup.has(k))dup.set(k,[]);dup.get(k).push(r);});const repeated=[...dup.values()].filter(x=>x.length>1).length;adminOut('adminDuplicateResults',`<div class="audit-row"><b>Проверка завершена</b><br>Записей: ${records.length}<br>Пустые или некорректные значения: ${bad.length}<br>Группы повторяющихся ID между шарами: ${repeated}<br><small>Проверка ничего не исправляет и не удаляет автоматически.</small></div>`+(bad.length?bad.map(r=>`<div class="audit-row">Проблемная запись: ${escapeHtml(r.social)} · ${escapeHtml(r.id)} · ${escapeHtml(r.orb)}</div>`).join(''):''));}catch(e){adminOut('adminDuplicateResults',escapeHtml(e.message||String(e)));}
 }
-async function loadAdminAnalytics(){
- try{adminOnly();const {data,error}=await supabaseClient.from('site_visits').select('created_at').order('created_at',{ascending:false}).limit(10000);if(error)throw error;const now=new Date(),day=86400000;const rows=data||[];const today=rows.filter(x=>new Date(x.created_at)>=new Date(now.getFullYear(),now.getMonth(),now.getDate())).length;const week=rows.filter(x=>now-new Date(x.created_at)<7*day).length;const month=rows.filter(x=>now-new Date(x.created_at)<30*day).length;$('adminVisitsToday').textContent=today;$('adminVisitsWeek').textContent=week;$('adminVisitsMonth').textContent=month;const bins=new Map();rows.forEach(x=>{const d=new Date(x.created_at);d.setMinutes(Math.floor(d.getMinutes()/15)*15,0,0);const k=d.toLocaleString('ru-RU');bins.set(k,(bins.get(k)||0)+1);});const peak=[...bins.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);adminOut('adminAnalyticsResults',peak.length?'<b>Пиковые 15-минутные интервалы:</b>'+peak.map(([t,n])=>`<div class="audit-row">${escapeHtml(t)} — ${n} посещ.</div>`).join(''):'Пока нет данных.');}catch(e){adminOut('adminAnalyticsResults',escapeHtml(e.message||String(e)));}
+let adminAnalyticsLastLoaded=0,adminAnalyticsPromise=null;
+async function loadAdminAnalytics(force=false){
+ if(!force&&adminAnalyticsPromise)return adminAnalyticsPromise;
+ if(!force&&Date.now()-adminAnalyticsLastLoaded<60000)return;
+ const request=(async()=>{
+  try{
+   adminOnly();
+   const now=new Date(),todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+   const weekStart=new Date(now.getTime()-7*86400000),monthStart=new Date(now.getTime()-30*86400000);
+   const isoNow=now.toISOString(),countQuery=()=>supabaseClient.from('site_visits').select('id',{count:'exact',head:true});
+   const [totalRes,todayRes,weekRes,monthRes,recentRes]=await Promise.all([
+    countQuery(),
+    countQuery().gte('created_at',todayStart.toISOString()).lte('created_at',isoNow),
+    countQuery().gte('created_at',weekStart.toISOString()).lte('created_at',isoNow),
+    countQuery().gte('created_at',monthStart.toISOString()).lte('created_at',isoNow),
+    supabaseClient.from('site_visits').select('created_at').gte('created_at',monthStart.toISOString()).lte('created_at',isoNow).order('created_at',{ascending:false}).limit(200)
+   ]);
+   const failed=[totalRes,todayRes,weekRes,monthRes,recentRes].find(x=>x.error);
+   if(failed)throw failed.error;
+   $('adminVisitsToday').textContent=Number(todayRes.count||0).toLocaleString('ru-RU');
+   $('adminVisitsWeek').textContent=Number(weekRes.count||0).toLocaleString('ru-RU');
+   $('adminVisitsMonth').textContent=Number(monthRes.count||0).toLocaleString('ru-RU');
+   const totalNode=$('adminVisitCount');
+   if(totalNode)totalNode.textContent=Number(totalRes.count||0).toLocaleString('ru-RU');
+   const bins=new Map();
+   (recentRes.data||[]).forEach(x=>{const d=new Date(x.created_at);d.setMinutes(Math.floor(d.getMinutes()/15)*15,0,0);const k=d.toLocaleString('ru-RU');bins.set(k,(bins.get(k)||0)+1);});
+   const peak=[...bins.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
+   adminOut('adminAnalyticsResults',peak.length
+    ?'<b>Пиковые 15-минутные интервалы среди последних 200 посещений:</b>'+peak.map(([t,n])=>`<div class="audit-row">${escapeHtml(t)} — ${n} посещ.</div>`).join('')
+    :'Пока нет данных.');
+   adminAnalyticsLastLoaded=Date.now();
+  }catch(e){adminOut('adminAnalyticsResults',escapeHtml(e.message||String(e)));}
+ })();
+ adminAnalyticsPromise=request;
+ try{return await request;}finally{if(adminAnalyticsPromise===request)adminAnalyticsPromise=null;}
 }
 const ORB_CLOSED_PALETTES={
  rose:{color:'#e98ab5',glow:'rgba(233,138,181,.62)'},red:{color:'#ff7777',glow:'rgba(255,75,75,.62)'},orange:{color:'#ffad68',glow:'rgba(255,145,65,.62)'},gold:{color:'#f2cf75',glow:'rgba(242,207,117,.68)'},lime:{color:'#d1e77b',glow:'rgba(209,231,123,.62)'},green:{color:'#83d69a',glow:'rgba(95,215,135,.62)'},cyan:{color:'#79e2d8',glow:'rgba(85,220,205,.62)'},blue:{color:'#83baff',glow:'rgba(100,165,255,.66)'},violet:{color:'#b79aff',glow:'rgba(165,125,255,.66)'},white:{color:'#fff3df',glow:'rgba(255,243,223,.72)'}
@@ -4586,7 +4626,7 @@ let orbScheduleLoaded=false;
 let orbScheduleTick=null;
 async function loadOrbClosedStyle(){
  if(!supabaseClient)return;
- const {data,error}=await supabaseClient.from('site_orb_display_settings').select('*').eq('id',1).maybeSingle();
+ const {data,error}=await supabaseClient.from('site_orb_display_settings').select('closed_text,glow_palette').eq('id',1).maybeSingle();
  if(error){console.warn('Orb display settings load error:',error.message);return;}
  if(data){const palette=ORB_CLOSED_PALETTES[data.glow_palette]||ORB_CLOSED_PALETTES.rose;orbClosedStyle={text:data.closed_text||'Испытания завершены',color:palette.color,glow:palette.glow,palette:data.glow_palette||'rose'};}
  renderOrbs();
@@ -4597,7 +4637,7 @@ async function saveOrbClosedStyle(){
 }
 async function loadOrbSchedule(){
  if(!supabaseClient){orbScheduleLoaded=false;orbScheduleState={};renderOrbs();return false;}
- const {data,error}=await supabaseClient.from('site_orb_schedule').select('*');
+ const {data,error}=await supabaseClient.from('site_orb_schedule').select('orb_id,is_open,is_enabled,ends_at,label');
  if(error){
   orbScheduleLoaded=false;orbScheduleState={};
   console.warn('Orb schedule load error:',error.message);
@@ -4613,7 +4653,7 @@ async function loadOrbSchedule(){
 async function loadAdminOrbControls(){
  try{
   adminOnly();
-  const {data,error}=await supabaseClient.from('site_orb_schedule').select('*');if(error)throw error;
+  const {data,error}=await supabaseClient.from('site_orb_schedule').select('orb_id,is_open,is_enabled,ends_at,label');if(error)throw error;
   orbScheduleState={};(data||[]).forEach(row=>{orbScheduleState[row.orb_id]=row;});
   const host=$('adminOrbControls');
   host.innerHTML=ORBS.map(o=>{
