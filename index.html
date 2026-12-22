@@ -4395,7 +4395,10 @@ async function init(){
   try{
     supabaseClient=window.supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.SUPABASE_ANON_KEY);
     // Подписку регистрируем до запроса сессии, чтобы не пропустить событие входа.
-    supabaseClient.auth.onAuthStateChange((_event,session)=>{
+    supabaseClient.auth.onAuthStateChange((event,session)=>{
+      // INITIAL_SESSION is handled immediately below by getSession(); processing it here too
+      // would duplicate the admin RPC and the initial entries query on every page load.
+      if(event==='INITIAL_SESSION')return;
       setTimeout(()=>{updateSession(session).catch(error=>console.error('Session update failed:',error));},0);
     });
     try{
